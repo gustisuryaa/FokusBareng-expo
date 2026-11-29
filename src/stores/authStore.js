@@ -2,7 +2,7 @@ import { reactive } from 'vue'
 import { onAuthChange } from '@/services'
 
 // Pengguna yang sedang masuk: { uid, name } atau null.
-// ready = false sampai status auth pertama diketahui (Firebase memuatnya secara async).
+// ready = false sampai status auth pertama diketahui (sesi Supabase dimuat secara async).
 export const authStore = reactive({
   user: null,
   ready: false,

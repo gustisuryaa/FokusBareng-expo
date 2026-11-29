@@ -1,4 +1,4 @@
-// Validasi form akun. Batas kata sandi mengikuti Firebase Auth (minimal 6),
+// Validasi form akun. Batas kata sandi mengikuti Supabase Auth (minimal 6),
 // batas nama mengikuti struktur-data.md (users/{uid}/profile/name 1 sampai 60).
 export const PASSWORD_MIN_LENGTH = 6
 export const NAME_MAX_LENGTH = 60

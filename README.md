@@ -27,7 +27,7 @@ FokusBareng memakai **tekanan sosial yang positif**. Belajar dijadikan tantangan
 
 ## Stack
 
-Vue 3, Vite, Vue Router, CSS biasa, Firebase Authentication, dan Realtime Database.
+Vue 3, Vite, Vue Router, CSS biasa, Supabase (PostgreSQL, Auth, dan Realtime).
 
 ## Menjalankan
 
@@ -41,7 +41,7 @@ cp .env.example .env
 npm run dev
 ```
 
-Secara bawaan `.env` memakai `VITE_DATA_SOURCE=mock`, jadi aplikasi bisa dicoba tanpa akun Firebase.
+Secara bawaan `.env` memakai `VITE_DATA_SOURCE=mock`, jadi aplikasi bisa dicoba tanpa akun Supabase. Untuk database sungguhan, isi `VITE_DATA_SOURCE=supabase` beserta URL dan publishable key project, lalu terapkan migrasi di folder `supabase/` (lihat `supabase/README.md`).
 
 ```bash
 npm run build   # build produksi

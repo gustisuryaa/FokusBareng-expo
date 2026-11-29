@@ -1,5 +1,5 @@
 // Operasi mock dengan uid eksplisit: index.js untuk pengguna yang masuk, dev.js untuk lawan tiruan.
-// Setiap operasi memeriksa hal yang sama dengan database.rules.json lewat fungsi wasit yang sama.
+// Setiap operasi memeriksa hal yang sama dengan fungsi SQL di supabase/migrations lewat wasit yang sama.
 
 import { DEMO_RULES, MODES, NORMAL_RULES, SOLO_RULES, getRules } from '../../config/gameRules.js'
 import {
@@ -132,7 +132,7 @@ export function setNotes(uid, roomId, text) {
   if (!validateNotes(text, rules)) {
     fail(ERROR_CODES.INVALID_ARGUMENT, `Notes harus 1 sampai ${rules.notes.maxLength} karakter.`)
   }
-  // Sama dengan Firebase: isi di roomNotes (rahasia), penanda di room
+  // Isi Notes rahasia, penanda di room (di Supabase: notes_peserta)
   state.db.roomNotes = state.db.roomNotes ?? {}
   state.db.roomNotes[roomId] = { ...state.db.roomNotes[roomId], [uid]: text }
   room.notesSet = { ...room.notesSet, [uid]: true }

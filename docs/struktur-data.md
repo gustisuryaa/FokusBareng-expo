@@ -1,5 +1,7 @@
 # Struktur Data FokusBareng
 
+> **Historis sejak 29 November 2026.** Back-end pindah dari Firebase ke Supabase (PostgreSQL) atas arahan dosen PABW. Tabel dan fungsi yang berlaku ada di `docs/backend-supabase.md`. Bentuk objek `room` di bagian 1 tetap dipakai layar, karena fungsi `ambil_room` mengirim bentuk yang sama. Path Firebase dan `database.rules.json` di dokumen ini tidak dipakai lagi.
+
 Versi 1.3, 25 November 2026. Kontrak antara front-end (Gusti) dan back-end (Naufal).
 
 Perubahan v1.3 (disetujui Naufal 25 Nov): **Notes rahasia** pindah ke `roomNotes/{roomId}/{uid}`, room hanya memegang penanda `notesSet/{uid}`. **Mode demo** berlaku juga di Firebase: `meta.mode = "demo"`, durasi 3 menit, Check-In pertama paling cepat detik ke-30, tanpa poin. `createRoom` menerima `mode`.

@@ -21,6 +21,8 @@ export const NORMAL_RULES = Object.freeze({
     quietEndMs: 60 * SECOND,
   }),
   disconnectToleranceMs: 10 * SECOND,
+  // Detak kehadiran ke server; detak yang lebih lama dari staleMs berarti terputus
+  presence: Object.freeze({ heartbeatMs: 2 * SECOND, staleMs: 6 * SECOND }),
   maxClockDriftMs: 3 * SECOND,
   // Ambang layar "Menjelang akhir" (M03b)
   endingSoonMs: 60 * SECOND,

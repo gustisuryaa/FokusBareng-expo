@@ -6,7 +6,7 @@ const SESSION_KEY = 'fokusbareng:mock-session'
 const hasBrowser = typeof window !== 'undefined' && typeof localStorage !== 'undefined'
 
 function emptyDb() {
-  // accounts hanya ada di mock: pengganti Firebase Auth (email -> uid, kata sandi)
+  // accounts hanya ada di mock: pengganti Supabase Auth (email -> uid, kata sandi)
   return { accounts: {}, users: {}, rooms: {}, roomNotes: {} }
 }
 
@@ -101,7 +101,7 @@ export function resetStore() {
   commit()
 }
 
-// Id acak 20 karakter, mirip push key Firebase dan praktis tidak bisa ditebak
+// Id acak 20 karakter, seperti id room di Supabase dan praktis tidak bisa ditebak
 const ID_CHARS = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz'
 
 export function randomId(length = 20) {

@@ -1,0 +1,20 @@
+-- Saran Supabase Security Advisor: setiap fungsi memakai search_path tetap
+alter function privat.peserta_maks_dua() set search_path = public;
+alter function privat.aturan(mode_room) set search_path = public;
+alter function privat.ms(timestamptz) set search_path = public;
+alter function privat.gagal(text, text) set search_path = public;
+alter function privat.uid_wajib() set search_path = public;
+alter function privat.room_peserta(varchar, uuid) set search_path = public;
+alter function privat.wajib_lobi(room) set search_path = public;
+alter function privat.wajib_host(room, uuid) set search_path = public;
+alter function privat.tamu(varchar) set search_path = public;
+alter function privat.tamu_lawan(varchar, uuid) set search_path = public;
+alter function privat.sentuh(varchar) set search_path = public;
+alter function privat.kekalahan(varchar, uuid, jsonb, bigint) set search_path = public;
+alter function privat.nilai_battle(varchar, bigint) set search_path = public;
+alter function privat.tulis_hasil(varchar, jsonb) set search_path = public;
+alter function privat.selesaikan(varchar) set search_path = public;
+alter function privat.jadwal_check_in(int, jsonb) set search_path = public;
+alter function privat.bentuk_room(varchar, uuid) set search_path = public;
+alter function privat.mulai_jika_siap(varchar) set search_path = public;
+alter function public.waktu_server() set search_path = public;

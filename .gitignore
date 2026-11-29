@@ -13,3 +13,7 @@ CLAUDE.md
 .claude/
 Claude outputs/
 docs/prompt-claude-code-frontend.md
+VITE_DATA_SOURCE=supabase
+VITE_SUPABASE_URL=https://chwbudniyxmztmozxmyk.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_EKSOUa9dPmUSLqTL7i-4hw_KVihaKHK
+VITE_SUPABASE_SESSION_PER_TAB=true

@@ -1,4 +1,4 @@
-// Lawan tiruan untuk panel dev (hanya mock). Bertindak seperti klien Firebase milik lawan:
+// Lawan tiruan untuk panel dev (hanya mock). Bertindak seperti klien milik lawan:
 // menjawab Check-In, memulai battle bila ia host, dan menulis hasil saat wasit memutuskan.
 
 import { MODES } from '../../config/gameRules.js'

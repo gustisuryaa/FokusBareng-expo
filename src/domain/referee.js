@@ -1,5 +1,5 @@
-// Wasit murni tanpa Firebase, Vue, atau Date.now(); semua waktu yang masuk adalah waktu server (ms).
-// Aturan dari keputusan-aturan.md bagian 4, angka dari gameRules.js. Rules Firebase harus memutus hal yang sama.
+// Wasit murni tanpa database, Vue, atau Date.now(); semua waktu yang masuk adalah waktu server (ms).
+// Aturan dari keputusan-aturan.md bagian 4, angka dari gameRules.js. privat.nilai_battle di supabase/migrations memutus hal yang sama.
 
 import { getRules } from '../config/gameRules.js'
 

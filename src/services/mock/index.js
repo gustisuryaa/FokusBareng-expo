@@ -41,7 +41,7 @@ export async function signUp({ name, email, password }) {
   }
 
   const uid = `u${randomId(15)}`
-  // Mock saja: kata sandi disimpan apa adanya di localStorage. Firebase Auth tidak begini.
+  // Mock saja: kata sandi disimpan apa adanya di localStorage. Supabase Auth tidak begini.
   state.db.accounts[key] = { uid, password }
   commit()
   ops.createUser(uid, cleanName)
@@ -130,7 +130,7 @@ export async function applyPoints(roomId) {
   return ops.applyPoints(requireUid(), roomId)
 }
 
-// Seperti Firebase: room.notes hanya memuat Notes yang boleh dibaca pengguna yang masuk
+// Seperti Supabase: room.notes hanya memuat Notes yang boleh dibaca pengguna yang masuk
 function viewRoom(roomId) {
   return mergeReadableNotes(clone(state.db.rooms[roomId] ?? null), state.db.roomNotes?.[roomId], state.sessionUid)
 }

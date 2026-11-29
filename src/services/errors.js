@@ -1,4 +1,4 @@
-// Galat layanan dengan kode yang sama untuk mock dan Firebase, pesan siap ditampilkan.
+// Galat layanan dengan kode yang sama untuk mock dan Supabase, pesan siap ditampilkan.
 export class ServiceError extends Error {
   constructor(code, message) {
     super(message)
