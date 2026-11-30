@@ -10,6 +10,7 @@ describe('toServiceError', () => {
   it('galat Auth', () => {
     expect(toServiceError({ code: 'user_already_exists' }).code).toBe(ERROR_CODES.EMAIL_TAKEN)
     expect(toServiceError({ code: 'invalid_credentials' }).code).toBe(ERROR_CODES.INVALID_CREDENTIAL)
+    expect(toServiceError({ code: 'email_address_invalid' }).code).toBe(ERROR_CODES.INVALID_EMAIL)
   })
   it('galat jaringan', () => {
     expect(toServiceError({ message: 'TypeError: Failed to fetch' }).code).toBe('unavailable')

@@ -10,6 +10,7 @@ export class ServiceError extends Error {
 export const ERROR_CODES = Object.freeze({
   EMAIL_TAKEN: 'auth/email-already-in-use',
   INVALID_CREDENTIAL: 'auth/invalid-credential',
+  INVALID_EMAIL: 'auth/invalid-email',
   NOT_SIGNED_IN: 'auth/not-signed-in',
   INVALID_ARGUMENT: 'invalid-argument',
   NOT_FOUND: 'not-found',

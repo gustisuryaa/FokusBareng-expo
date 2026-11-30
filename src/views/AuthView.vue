@@ -89,6 +89,10 @@ async function submit() {
     if (error.code === ERROR_CODES.EMAIL_TAKEN) {
       errors.email = MESSAGES.emailTaken
       nextTick(() => emailField.value?.focus())
+    } else if (error.code === ERROR_CODES.INVALID_EMAIL) {
+      // Format lolos di klien, tetapi domainnya ditolak Supabase Auth
+      errors.email = MESSAGES.email
+      nextTick(() => emailField.value?.focus())
     } else if (error.code === ERROR_CODES.INVALID_CREDENTIAL) {
       formError.value = MESSAGES.wrongCredential
     } else {

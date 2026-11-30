@@ -8,7 +8,7 @@ const AUTH_CODES = {
   email_exists: [ERROR_CODES.EMAIL_TAKEN, 'Email ini sudah terdaftar.'],
   invalid_credentials: [ERROR_CODES.INVALID_CREDENTIAL, 'Email atau kata sandi salah.'],
   weak_password: [ERROR_CODES.INVALID_ARGUMENT, 'Kata sandi terlalu pendek.'],
-  email_address_invalid: [ERROR_CODES.INVALID_ARGUMENT, 'Email tidak valid.'],
+  email_address_invalid: [ERROR_CODES.INVALID_EMAIL, 'Email tidak valid.'],
 }
 
 // Galat jaringan dari fetch tidak punya kode Postgres maupun kode Auth
