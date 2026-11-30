@@ -24,7 +24,7 @@ Turunan skema MySQL `docs/erd/v2` dengan tiga tambahan yang dibutuhkan aplikasi.
 | `check_in` | Jadwal Check-In per room | Sama, PK `(id_room, urutan)` |
 | `respons_check_in` | Waktu jawaban | Sama, FK komposit ke `peserta_room` |
 | `kehadiran` | Detak terakhir dan status online | **Baru.** Pengganti presence Firebase |
-| `sesi_mandiri` | Sesi Belajar Mandiri | Sama |
+| `sesi_mandiri` | Sesi Belajar Mandiri | Tambah `check_in_aktif`, `poin_didapat`, `alasan_berakhir` (30 Nov) |
 
 Kendala penting:
 
@@ -72,7 +72,7 @@ Kendala penting:
 | `forfeit` | `keluar_battle` | Keluar Arena = kalah |
 | `claimResult` | `klaim_hasil` | Server menilai sendiri; isi klaim klien diabaikan |
 | `applyPoints` | `poin_room` | Poin sudah ditulis server saat hasil |
-| `saveSoloSession` | `simpan_sesi_mandiri` | |
+| `saveSoloSession` | `simpan_sesi_mandiri` | Poin dihitung server; `p_alasan` wajib sesuai `p_penuh` dan Check-In |
 | `listSoloSessions` | `daftar_sesi_mandiri` | |
 | `getServerOffset` | `waktu_server` | Selisih jam dihitung dengan waktu pulang-pergi |
 
@@ -87,7 +87,7 @@ Galat membawa kode `ERROR_CODES` di kolom HINT, lalu diterjemahkan oleh `src/ser
 
 ## 7. Pengaturan project
 
-1. Terapkan tiga migrasi di `supabase/migrations/` secara berurutan. Di project `fokusbareng` ketiganya sudah diterapkan.
+1. Terapkan semua migrasi di `supabase/migrations/` secara berurutan. Tiga migrasi 29 Nov sudah diterapkan di project `fokusbareng`; `20261130000001_poin_solo` dan `20261130000002_alasan_sesi` perlu dicek dan diterapkan.
 2. Matikan **Confirm email** di Authentication > Sign In / Providers > Email. Kalau tetap aktif, pendaftaran tidak langsung masuk, dan pengiriman email bawaan Supabase dibatasi sehingga cepat habis.
 3. Isi `.env` (lihat `.env.example`).
 4. Project Free dijeda Supabase bila tidak ada aktivitas selama seminggu. Buka dasbor atau aplikasinya beberapa hari sebelum expo.

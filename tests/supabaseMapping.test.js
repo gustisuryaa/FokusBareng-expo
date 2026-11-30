@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { ERROR_CODES } from '../src/services/errors.js'
-import { presenceKey, toServiceError, withEffectivePresence } from '../src/services/supabase/mapping.js'
+import { readFileSync, readdirSync } from 'node:fs'
+import { END_REASON } from '../src/domain/solo.js'
+import { END_REASON_SQL, presenceKey, toServiceError, withEffectivePresence } from '../src/services/supabase/mapping.js'
 
 describe('toServiceError', () => {
   it('kode dari HINT fungsi SQL', () => {
@@ -27,5 +29,17 @@ describe('withEffectivePresence', () => {
   it('detak segar tidak diubah', () => {
     expect(withEffectivePresence(room, 6000, 6000)).toBe(room)
     expect(presenceKey(room)).toBe('a:true|b:false')
+  })
+})
+
+describe('alasan sesi mandiri berakhir', () => {
+  const folder = new URL('../supabase/migrations/', import.meta.url)
+  const sql = readdirSync(folder).map((name) => readFileSync(new URL(name, folder), 'utf8')).join('\n')
+
+  it('setiap alasan klien punya nilai SQL yang diterima CHECK tabel', () => {
+    for (const reason of Object.values(END_REASON)) {
+      expect(sql).toContain(`'${END_REASON_SQL[reason]}'`)
+      expect(sql).toContain(`then '${reason}'`)
+    }
   })
 })

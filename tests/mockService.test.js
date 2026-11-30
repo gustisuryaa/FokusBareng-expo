@@ -195,6 +195,7 @@ describe('Belajar Mandiri (mock)', () => {
     startedAt: time - 30 * MIN,
     endedAt: time,
     completed: false,
+    endReason: 'manual',
     checkIn: true,
     ...overrides,
   })
@@ -210,6 +211,13 @@ describe('Belajar Mandiri (mock)', () => {
     expect(ops.listSoloSessions(GUEST)).toEqual({})
     expect(code(() => ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 90 * MIN, endedAt: time - 60 * MIN, focusMin: 40 })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
     expect(code(() => ops.saveSoloSession(HOST, makeEntry({ technique: 'lain' })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
+    const free = { startedAt: time - 200 * MIN, endedAt: time - 170 * MIN }
+    // Alasan berakhir harus dikenal dan sesuai dengan completed serta Check-In
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ ...free, endReason: 'lain' })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ ...free, endReason: 'completed' })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ ...free, endReason: 'missed_checkin', checkIn: false })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
+    // Rentang waktu yang sama diterima bila alasannya sah, jadi tolakan di atas bukan karena tumpang tindih
+    expect(ops.saveSoloSession(HOST, makeEntry({ ...free, endReason: 'left_tab', checkIn: false }))).toBeTruthy()
   })
 
   it('1 poin per 5 menit fokus, dibulatkan ke bawah; tanpa Check-In tidak ada poin', () => {

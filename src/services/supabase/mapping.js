@@ -1,4 +1,5 @@
 // Fungsi murni untuk services Supabase, dipisah supaya bisa dites tanpa jaringan.
+import { END_REASON } from '../../domain/solo.js'
 import { ERROR_CODES, ServiceError } from '../errors.js'
 
 const KNOWN_CODES = new Set(Object.values(ERROR_CODES))
@@ -25,6 +26,14 @@ export function toServiceError(error) {
   if (isNetworkError(error)) return new ServiceError('unavailable', 'Koneksi bermasalah. Coba lagi.')
   return new ServiceError(error?.code || 'unknown', error?.message || 'Terjadi galat.')
 }
+
+// Alasan sesi mandiri berakhir: nilai klien ke nilai kolom sesi_mandiri.alasan_berakhir
+export const END_REASON_SQL = Object.freeze({
+  [END_REASON.COMPLETED]: 'selesai',
+  [END_REASON.MANUAL]: 'manual',
+  [END_REASON.MISSED_CHECKIN]: 'lewat_checkin',
+  [END_REASON.LEFT_TAB]: 'keluar_tab',
+})
 
 // Presence disimpan sebagai detak. Pemain yang detaknya basi dianggap terputus sejak detak terakhir,
 // sama seperti privat.kekalahan di server.

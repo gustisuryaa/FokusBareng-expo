@@ -20,7 +20,7 @@ import {
   validateNotes,
 } from '../../domain/referee.js'
 import { summarizeHistory } from '../../domain/profile.js'
-import { calcSoloPoints } from '../../domain/solo.js'
+import { END_REASON, calcSoloPoints } from '../../domain/solo.js'
 import { ERROR_CODES, ServiceError } from '../errors.js'
 import { clone, commit, now, randomId, state } from './store.js'
 
@@ -84,8 +84,11 @@ export function saveSoloSession(uid, entry) {
     entry.endedAt <= now() &&
     entry.startedAt >= (user?.profile?.createdAt ?? 0) - SOLO_CLOCK_TOLERANCE_MS &&
     !overlaps &&
-    typeof entry.completed === 'boolean' &&
-    typeof entry.checkIn === 'boolean'
+    typeof entry.checkIn === 'boolean' &&
+    Object.values(END_REASON).includes(entry.endReason) &&
+    entry.completed === (entry.endReason === END_REASON.COMPLETED) &&
+    // Check-In hanya bisa terlewat bila Check-In aktif
+    (entry.endReason !== END_REASON.MISSED_CHECKIN || entry.checkIn)
   if (!valid) fail(ERROR_CODES.INVALID_ARGUMENT, 'Data sesi tidak valid.')
 
   const id = randomId()

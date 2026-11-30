@@ -178,6 +178,8 @@ Akun baru: 0 poin, gelar Teralihkan.
 
 **Poin Belajar Mandiri [USULAN] (diputuskan Gusti 30 Nov 2026).** 1 poin per 5 menit fokus, dibulatkan ke bawah (`SOLO_RULES.minutesPerPoint`), hanya bila Check-In aktif. Menit istirahat tidak dihitung. Sesi yang berhenti di tengah tetap dapat poin untuk menit yang sudah dijalani. Poin solo dijumlahkan dengan poin room ke satu tangga gelar. Tanpa batas poin harian dulu; tambahkan bila uji coba menunjukkan gelar naik terlalu cepat dari solo. Server (`simpan_sesi_mandiri`) menghitung poin dan menolak sesi yang tumpang tindih, mulai sebelum akun dibuat, atau lebih dari 100 menit fokus. Teks "Tidak ada poin dan gelar" di Figma M10/D07 dan di `SoloView` masih perlu diganti.
 
+**Keluar tab saat Belajar Mandiri [USULAN] (diputuskan Gusti 30 Nov 2026).** Toleransi `SOLO_RULES.leaveTabToleranceMs` = 10 detik, sama dengan toleransi terputus di Arena. Hanya waktu Fokus yang dihitung; Istirahat bebas. Dengan Check-In aktif, keluar tab lebih dari 10 detik saat Fokus menghentikan sesi dan menit fokus dipotong di saat tab ditinggal (atau di awal Fokus berikutnya bila ditinggal saat Istirahat); menit sebelumnya tetap tersimpan dan berpoin. Tanpa Check-In hanya muncul peringatan. Sesi aktif disimpan di `localStorage`: bila tab ditutup atau dimuat ulang lalu dibuka lagi setelah lebih dari 10 detik, aturan potong berlaku untuk kedua jenis sesi. Tab yang terakhir membuka sesi menjadi pemiliknya. Alasan berakhir dicatat (`alasan_berakhir`: selesai, manual, lewat_checkin, keluar_tab) dan tampil di riwayat. Keterbatasan: menit fokus, status Check-In, dan alasan masih dilaporkan klien; server hanya memeriksa kewajarannya. Ini menjaga pengguna jujur, bukan pengaman dari pengguna yang sengaja memanggil RPC sendiri.
+
 ## 10. Teks yang belum ada di Figma [USULAN]
 
 Draf usulan. Gusti boleh mengganti kalimatnya, tapi strukturnya dipertahankan: judul hasil tetap memakai pola layar yang sudah ada (M16 · D11 untuk seri, M09 · D06 untuk menang), hanya baris penjelasnya yang berbeda.
@@ -188,6 +190,10 @@ Draf usulan. Gusti boleh mengganti kalimatnya, tapi strukturnya dipertahankan: j
 | Seri, keduanya melewatkan Check-In | M16 · D11 | Kalian berdua melewatkan Check-In ke-{n}. |
 | Seri, keduanya terputus | M16 · D11 | Kalian berdua terputus lebih dari 10 detik. |
 | Menang, lawan keluar | M09 · D06 | {Lawan} keluar dari Arena. |
+| Sesi mandiri dihentikan karena keluar tab (Sheet/Dialog) | M12 · D08 | Keluar tab / Sesi dihentikan / Kamu meninggalkan tab lebih dari 10 detik saat fokus. Menit di luar tab tidak dihitung. / {n} menit fokus tersimpan, +{p} poin. / Lihat riwayat, Kembali ke Dasbor |
+| Konfirmasi akhiri sesi mandiri (Sheet/Dialog) | M12 · D08 | Akhiri sesi? / {n} menit fokus tetap tersimpan, +{p} poin. / Lanjut fokus, Akhiri sesi |
+| Kembali dalam toleransi (Toast) | M12 · D08 | Kamu keluar tab {d} detik. Lebih dari 10 detik saat fokus, sesi berhenti. |
+| Status riwayat mandiri | M10 · D07 | Selesai, Diakhiri, Lewat Check-In, Keluar tab |
 | Wake Lock tidak didukung (Toast) | Arena | Layar bisa mati sendiri di perangkat ini. Matikan kunci layar otomatis selama battle. |
 
 Istilah koneksi diseragamkan menjadi **"Terputus"** (bukan "Putus") di semua layar.

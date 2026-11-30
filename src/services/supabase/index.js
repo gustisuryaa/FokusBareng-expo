@@ -6,7 +6,7 @@ import { NORMAL_RULES } from '../../config/gameRules.js'
 import { summarizeHistory } from '../../domain/profile.js'
 import { ERROR_CODES, ServiceError } from '../errors.js'
 import { supabase } from './client.js'
-import { isNetworkError, presenceKey, toServiceError, withEffectivePresence } from './mapping.js'
+import { END_REASON_SQL, isNetworkError, presenceKey, toServiceError, withEffectivePresence } from './mapping.js'
 
 const { heartbeatMs, staleMs } = NORMAL_RULES.presence
 // Cadangan bila Realtime terlewat satu perubahan (misalnya sinyal sempat hilang)
@@ -156,6 +156,7 @@ export async function saveSoloSession(entry) {
     p_selesai: entry.endedAt,
     p_penuh: entry.completed,
     p_check_in: entry.checkIn,
+    p_alasan: END_REASON_SQL[entry.endReason],
   })
 }
 
