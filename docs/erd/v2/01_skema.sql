@@ -19,7 +19,7 @@ CREATE TABLE tier (
 
 -- 2
 CREATE TABLE pengguna (
-  uid         VARCHAR(28)  NOT NULL,   -- UID Firebase Auth
+  uid         VARCHAR(28)  NOT NULL,   -- UID akun Auth (uuid di Supabase)
   nama        VARCHAR(60)  NOT NULL,
   email       VARCHAR(100) NOT NULL,
   dibuat_pada DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -30,7 +30,7 @@ CREATE TABLE pengguna (
 -- 3 (pengguna membuat room, 1:N, aturan 4)
 -- Room dibuka lewat tautan berisi id_room, jadi tidak ada kode undangan.
 CREATE TABLE room (
-  id_room       VARCHAR(20) NOT NULL,  -- push key Firebase
+  id_room       VARCHAR(20) NOT NULL,  -- id unik dari aplikasi
   uid_pembuat   VARCHAR(28) NOT NULL,
   mode          ENUM('normal', 'demo') NOT NULL DEFAULT 'normal',
   durasi_menit  INT         NOT NULL DEFAULT 25,
@@ -101,7 +101,7 @@ CREATE TABLE respons_check_in (
 
 -- 7 (pengguna menjalankan sesi_mandiri, 1:N, aturan 4)
 CREATE TABLE sesi_mandiri (
-  id_sesi       VARCHAR(20) NOT NULL,  -- push key Firebase
+  id_sesi       VARCHAR(20) NOT NULL,  -- id unik dari aplikasi
   uid           VARCHAR(28) NOT NULL,
   teknik        ENUM('pomodoro', 'fokus_panjang', 'satu_blok') NOT NULL,
   menit_fokus   INT         NOT NULL,

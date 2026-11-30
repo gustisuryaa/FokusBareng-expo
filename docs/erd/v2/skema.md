@@ -2,13 +2,15 @@
 
 Revisi skema untuk P21 dan P22. Berkas yang dikumpulkan di P19 dan P20 tetap di `docs/erd/` tanpa diubah. Folder ini berisi versi yang disamakan dengan aplikasi terbaru.
 
-Aplikasinya memakai Firebase Realtime Database (sesuai Project Charter). Skema ini menggambarkan data yang sama dalam bentuk tabel MySQL, supaya bisa dinormalisasi, dibangun dengan DDL, dan ditanyai dengan query.
+Aplikasinya memakai Supabase (PostgreSQL) sejak 29 Nov 2026, menggantikan Firebase atas arahan dosen PABW. Skema ini menggambarkan data yang sama dalam bentuk tabel MySQL, supaya bisa dinormalisasi, dibangun dengan DDL, dan ditanyai dengan query. Tabel di Supabase turunan dari skema ini, bedanya ada di `docs/backend-supabase.md` bagian 2.
 
 | Berkas | Isi |
 |---|---|
 | `01_skema.sql` | DDL versi 2, bisa dijalankan ulang dari nol (diawali DROP DATABASE IF EXISTS) |
 | `02_uji_kendala.sql` | Bukti kendala: data awal lalu 10 perintah yang harus gagal |
 | `03_isi_data.sql` | Data contoh untuk P21 (6 pengguna, 12 room, 51 Check-In, 52 respons, 9 sesi mandiri) |
+| `02_data.sql` | Salinan `03_isi_data.sql` dengan nama sesuai worksheet P21 |
+| `03_query.sql` | 8 query untuk halaman aplikasi (Dasbor, Lobi, Arena, Belajar Mandiri, Hasil), jalankan setelah data terisi |
 
 Menjalankan di MAMP (MySQL 8.0.46, sama dengan P20): buka phpMyAdmin, tab SQL atau Import, lalu jalankan `01_skema.sql` kemudian `03_isi_data.sql`. Untuk bukti kendala, jalankan `01_skema.sql` lagi (mengosongkan basis data), lalu `02_uji_kendala.sql`. phpMyAdmin berhenti di galat pertama, jadi perintah a sampai j dijalankan satu per satu.
 
@@ -17,7 +19,7 @@ Menjalankan di MAMP (MySQL 8.0.46, sama dengan P20): buka phpMyAdmin, tab SQL at
 Versi 1 (dikumpulkan di P20, `docs/erd/`) masih memuat hal yang sudah tidak ada di aplikasi. Perubahan ini menjawab catatan 1 sampai 4 versi 1.
 
 1. **`kode_undangan` dihapus.** Room dibuka lewat tautan berisi `id_room`, karena kode 6 karakter mudah ditebak.
-2. **`check_in` menjadi entitas lemah** dengan PK `(id_room, urutan)`, sama seperti `battle/checkIns/{i}` di Firebase. `id_check_in` AUTO_INCREMENT dihapus.
+2. **`check_in` menjadi entitas lemah** dengan PK `(id_room, urutan)`, sama seperti tabel `check_in` di Supabase. `id_check_in` AUTO_INCREMENT dihapus.
 3. **`respons_check_in` menunjuk `peserta_room`** lewat FK komposit `(id_room, uid)`, jadi hanya peserta room itu yang bisa merespons Check-In room itu.
 4. **Batas dua peserta** dijaga trigger `trg_peserta_maks_dua`.
 5. **Tabel baru `sesi_mandiri`** untuk Belajar Mandiri, yang sekarang sudah dikodekan.
@@ -106,13 +108,15 @@ Urutan buat: tier, pengguna, room, peserta_room, check_in, respons_check_in, ses
 | `trg_peserta_maks_dua` | Satu room maksimal dua peserta |
 | `fk_respons_peserta` | Hanya peserta room yang bisa merespons Check-In room itu |
 
-Yang sengaja **tidak** ditegakkan di MySQL, karena dijaga aplikasi dan rules Firebase:
+Yang sengaja **tidak** ditegakkan di MySQL, karena dijaga fungsi SQL wasit di Supabase dan aplikasi:
 
 - Jarak antar Check-In (4 sampai 8 menit).
 - Jendela respons 20 detik.
 - Kecocokan `hasil` kedua peserta, misalnya satu menang dan satu kalah.
 
-## 5. Pemetaan ke Firebase
+## 5. Pemetaan ke Firebase (riwayat) dan perbedaan di Supabase
+
+Backend pindah dari Firebase ke Supabase pada 29 Nov 2026. Tabel di bawah dipertahankan sebagai riwayat pemetaan. Di Supabase, `uid` bertipe `uuid` dari Auth, `notes` dipindah ke tabel `notes_peserta`, dan ada tabel `kehadiran` serta beberapa kolom tambahan di `room`. Rinciannya ada di `docs/backend-supabase.md` bagian 2.
 
 | MySQL | Firebase (`docs/struktur-data.md`) |
 |---|---|
