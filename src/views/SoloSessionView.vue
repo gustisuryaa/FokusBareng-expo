@@ -1,12 +1,12 @@
 <script setup>
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: M12 dan D08 (fokus), M13 dan D08i (istirahat). Logika sesi: src/domain/solo.js.
-// Sesi dicatat ke database saat selesai, diakhiri, Check-In terlewat, atau tab ditinggal terlalu lama.
+// Saat sesi berakhir (selesai, diakhiri, Check-In terlewat, keluar tab) hasilnya dibawa ke Rangkuman (M32 sampai M38).
+// Konfirmasi Akhiri sesi: M31, M31b, M31c, D31.
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import CheckInDialog from '@/components/arena/CheckInDialog.vue'
 import TimerRing from '@/components/arena/TimerRing.vue'
-import LeftTabDialog from '@/components/solo/LeftTabDialog.vue'
 import RhythmBar from '@/components/solo/RhythmBar.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import SheetDialog from '@/components/ui/SheetDialog.vue'
@@ -17,6 +17,7 @@ import {
   SEGMENT,
   answerCheckIn,
   buildSoloEntry,
+  buildSoloSummary,
   calcSoloPoints,
   formatDuration,
   getActiveCheckIn,
@@ -30,8 +31,7 @@ import {
   skipBreak,
 } from '@/domain/solo'
 import { SOLO_RULES } from '@/config/gameRules'
-import { saveSoloSession } from '@/services'
-import { TAB_ID, setSoloSession, soloStore } from '@/stores/soloStore'
+import { TAB_ID, setSoloResult, setSoloSession, soloStore } from '@/stores/soloStore'
 
 const router = useRouter()
 const { now, read } = useServerClock()
@@ -40,10 +40,7 @@ const { now, read } = useServerClock()
 const session = ref(soloStore.session)
 const ended = ref(false)
 const missedWindow = ref(null)
-// Hasil sesi yang dihentikan karena keluar tab, untuk dialog
-const leftTab = ref(null)
 const exitOpen = ref(false)
-let pendingRoute = null
 // Sesi diambil alih atau diakhiri tab lain: halaman ini keluar tanpa mengakhiri sesi
 let handedOff = false
 // Sesi dibuka lagi setelah tab ditutup atau dimuat ulang: aturan keluar tab berlaku walau tanpa Check-In
@@ -91,13 +88,18 @@ const checkInNumber = computed(() => {
 })
 const checkInSeconds = computed(() => (active.value ? Math.max(0, Math.ceil((active.value.deadline - now.value) / 1000)) : 0))
 
-// Isi dialog "Akhiri sesi?": menit dan poin bila diakhiri sekarang
-const exitEntry = computed(() => (session.value ? buildSoloEntry(session.value, now.value, END_REASON.MANUAL) : null))
+// Isi dialog Akhiri sesi: menit dan poin bila diakhiri sekarang
+const exitFocusMin = computed(() => (session.value ? buildSoloEntry(session.value, now.value, END_REASON.MANUAL).focusMin : 0))
+const exitPoints = computed(() => (session.value ? calcSoloPoints(exitFocusMin.value, session.value.checkIn) : 0))
 const exitText = computed(() => {
-  const focusMin = exitEntry.value?.focusMin ?? 0
-  if (focusMin < 1) return 'Sesi di bawah 1 menit tidak dicatat.'
-  const points = calcSoloPoints(focusMin, session.value.checkIn)
-  return `${focusMin} menit fokus tetap tersimpan${points > 0 ? `, +${points} poin` : ''}.`
+  const focusMin = exitFocusMin.value
+  if (!session.value?.checkIn) {
+    return `Kamu sudah fokus ${focusMin} menit. Menit itu tetap tercatat, tetapi Check-In mati, jadi sesi ini tidak berpoin.`
+  }
+  if (exitPoints.value === 0) {
+    return `Kamu baru fokus ${focusMin} menit. Poin pertama muncul di menit ke-${SOLO_RULES.minutesPerPoint}, jadi sesi ini belum dapat poin.`
+  }
+  return `Kamu sudah fokus ${focusMin} menit. Menit itu tetap tercatat dan kamu dapat ${exitPoints.value} poin.`
 })
 
 function handleAnswer() {
@@ -114,37 +116,36 @@ function handleSkip() {
   update(skipBreak(session.value, read()))
 }
 
-// notify = false saat dialog sudah menjelaskan apa yang terjadi. Mengembalikan true bila tersimpan.
-async function endSession(endedAt, endReason, { notify = true } = {}) {
-  if (ended.value) return false
+// Hasil dibawa ke Rangkuman, yang menyimpannya ke database. go = false saat dialog "Waktu habis" tampil dulu.
+function endSession(endedAt, endReason, { go = true, missed = null } = {}) {
+  if (ended.value) return
   ended.value = true
   const entry = buildSoloEntry(session.value, endedAt, endReason)
   setSoloSession(null)
   // Sesi di bawah satu menit tidak dicatat supaya riwayat tidak berisi sesi kosong
-  if (entry.focusMin < 1) return false
-  try {
-    await saveSoloSession(entry)
-    const points = calcSoloPoints(entry.focusMin, entry.checkIn)
-    if (notify) showToast(points > 0 ? `Sesi tersimpan, +${points} poin` : 'Sesi tersimpan')
-    return true
-  } catch {
-    showToast('Sesi gagal disimpan.')
-    return false
+  if (entry.focusMin < 1) {
+    showToast('Sesi di bawah 1 menit tidak dicatat.')
+    if (go) backToSolo()
+    return
   }
+  const missedNumber = missed ? getCheckInWindows(session.value).findIndex((window) => window.key === missed.key) + 1 : null
+  setSoloResult({ summary: buildSoloSummary(session.value, entry, { missedNumber }), status: 'saving' })
+  if (go) router.replace({ name: 'solo-summary' })
 }
 
-// Check-In terlewat atau keluar tab terlalu lama
-async function stopSession(stop) {
+// Check-In terlewat (dialog "Waktu habis" dulu) atau keluar tab terlalu lama (langsung ke Rangkuman)
+function stopSession(stop) {
   if (ended.value) return
   if (stop.reason === END_REASON.MISSED_CHECKIN) {
     missedWindow.value = stop.window
-    await endSession(stop.at, stop.reason, { notify: false })
+    endSession(stop.at, stop.reason, { go: false, missed: stop.window })
     return
   }
-  const entry = buildSoloEntry(session.value, stop.at, stop.reason)
-  leftTab.value = { focusMin: entry.focusMin, points: calcSoloPoints(entry.focusMin, entry.checkIn), saved: null }
-  const saved = await endSession(stop.at, stop.reason, { notify: false })
-  leftTab.value = { ...leftTab.value, saved }
+  endSession(stop.at, stop.reason)
+}
+
+function seeSummary() {
+  router.replace(soloStore.result ? { name: 'solo-summary' } : { name: 'solo' })
 }
 
 function backToSolo() {
@@ -152,37 +153,32 @@ function backToSolo() {
 }
 
 function handleEnd() {
-  pendingRoute = null
   exitOpen.value = true
 }
 
-async function confirmEnd() {
+// Diakhiri lewat tombol maupun navigasi, hasilnya selalu ke Rangkuman supaya tersimpan
+function confirmEnd() {
   exitOpen.value = false
-  await endSession(read(), END_REASON.MANUAL)
-  router.replace(pendingRoute ?? { name: 'solo' })
+  endSession(read(), END_REASON.MANUAL)
 }
 
-watch(now, async (time) => {
+watch(now, (time) => {
   if (!session.value || ended.value) return
   const stop = getStopPoint(session.value, time, { strict: resuming })
   if (stop) {
-    await stopSession(stop)
+    stopSession(stop)
     return
   }
   if (resuming) {
     resuming = false
     update(showSession(session.value))
   }
-  if (position.value?.done) {
-    await endSession(position.value.endAt, END_REASON.COMPLETED)
-    backToSolo()
-  }
+  if (position.value?.done) endSession(position.value.endAt, END_REASON.COMPLETED)
 })
 
 // Navigasi keluar selama sesi aktif minta konfirmasi dulu, seperti Arena
-onBeforeRouteLeave((to) => {
+onBeforeRouteLeave(() => {
   if (ended.value || handedOff || !session.value) return true
-  pendingRoute = to.fullPath
   exitOpen.value = true
   return false
 })
@@ -325,18 +321,9 @@ onBeforeUnmount(() => {
       :mode="missedWindow !== null ? 'missed' : 'ask'"
       :seconds-left="checkInSeconds"
       :number="checkInNumber"
-      missed-label="Lihat riwayat"
+      missed-label="Lihat rangkuman"
       @answer="handleAnswer"
-      @see-result="backToSolo"
-    />
-
-    <LeftTabDialog
-      :open="leftTab !== null"
-      :focus-min="leftTab?.focusMin ?? 0"
-      :points="leftTab?.points ?? 0"
-      :saved="leftTab?.saved ?? null"
-      @history="backToSolo"
-      @dashboard="router.replace({ name: 'dashboard' })"
+      @see-result="seeSummary"
     />
 
     <SheetDialog
@@ -347,13 +334,23 @@ onBeforeUnmount(() => {
       @close="exitOpen = false"
     >
       <div class="exit">
-        <h2 id="exit-title" class="heading-28 d-heading-40">Akhiri sesi?</h2>
+        <h2 id="exit-title" class="heading-28">Akhiri sesi sekarang?</h2>
         <p id="exit-desc" class="body-16-regular exit__muted">{{ exitText }}</p>
+        <dl class="exit__facts">
+          <div>
+            <dt class="caption-12-semibold exit__muted">Waktu fokus</dt>
+            <dd class="title-20">{{ exitFocusMin }} mnt</dd>
+          </div>
+          <div :class="{ exit__muted: exitPoints === 0 }">
+            <dt class="caption-12-semibold exit__muted">Poin</dt>
+            <dd class="title-20">{{ exitPoints > 0 ? `+${exitPoints}` : 0 }}</dd>
+          </div>
+        </dl>
         <div class="exit__actions">
           <AppButton size="lg" block data-autofocus @click="exitOpen = false">Lanjut fokus</AppButton>
-          <AppButton size="lg" variant="secondary" danger block @click="confirmEnd">Akhiri sesi</AppButton>
+          <AppButton variant="secondary" block @click="confirmEnd">Akhiri sesi</AppButton>
         </div>
-        <p class="body-14-regular exit__muted only-desktop">Esc untuk kembali ke sesi</p>
+        <p class="body-14-regular exit__muted only-desktop">Tekan Esc untuk lanjut fokus.</p>
       </div>
     </SheetDialog>
   </div>
@@ -499,12 +496,33 @@ onBeforeUnmount(() => {
   color: var(--text-secondary);
 }
 
+.exit__facts {
+  display: flex;
+  width: 100%;
+  margin: var(--space-12) 0 0;
+  padding: var(--space-16) var(--space-20);
+  text-align: left;
+  background-color: var(--bg-elevated);
+  border-radius: var(--radius-20);
+}
+
+.exit__facts > div {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.exit__facts dd {
+  margin: 0;
+}
+
 .exit__actions {
   display: flex;
   flex-direction: column;
   gap: var(--space-12);
   width: 100%;
-  margin-top: var(--space-20);
+  margin-top: var(--space-16);
 }
 
 /* Desktop D08: header, chip di atas ring, kartu Ritme sesi berisi tombol di bawah */

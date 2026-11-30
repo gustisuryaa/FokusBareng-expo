@@ -51,6 +51,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: '/mandiri/rangkuman',
+    name: 'solo-summary',
+    component: () => import('@/views/SoloSummaryView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/room/:id',
     name: 'lobby',
     component: () => import('@/views/LobbyView.vue'),

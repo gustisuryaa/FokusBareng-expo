@@ -213,6 +213,30 @@ export function buildSoloEntry(session, endedAt, endReason) {
   }
 }
 
+// Status Check-In di Rangkuman sesi
+export const CHECK_IN_STATUS = Object.freeze({ ON: 'on', OFF: 'off', MISSED: 'missed' })
+
+// Isi Rangkuman sesi (M32 sampai M38). missedNumber = nomor Check-In yang terlewat, mulai dari 1.
+export function buildSoloSummary(session, entry, { missedNumber = null } = {}) {
+  const technique = getTechnique(session.techniqueId)
+  const focusItems = getTimeline(session).filter((item) => item.kind === SEGMENT.FOCUS)
+  // Putaran tempat sesi berhenti
+  const reached = entry.completed ? focusItems.length : focusItems.filter((item) => item.startAt <= entry.endedAt).length
+  let checkInStatus = session.checkIn ? CHECK_IN_STATUS.ON : CHECK_IN_STATUS.OFF
+  if (entry.endReason === END_REASON.MISSED_CHECKIN) checkInStatus = CHECK_IN_STATUS.MISSED
+  return {
+    entry,
+    techniqueName: technique.name,
+    // Satu blok tidak punya putaran: Rangkuman menampilkan panjang bloknya
+    blockMin: technique.focusMin === null ? session.blockMin : null,
+    round: Math.max(1, reached),
+    roundCount: focusItems.length,
+    checkInStatus,
+    missedNumber,
+    points: calcSoloPoints(entry.focusMin, entry.checkIn),
+  }
+}
+
 function startOfDay(time) {
   const date = new Date(time)
   date.setHours(0, 0, 0, 0)

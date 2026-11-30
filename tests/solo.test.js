@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SOLO_RULES } from '../src/config/gameRules.js'
 import {
+  CHECK_IN_STATUS,
   END_REASON,
   answerCheckIn,
   buildSegments,
   buildSoloEntry,
+  buildSoloSummary,
   calcSoloPoints,
   createSession,
   describeTechnique,
@@ -240,6 +242,32 @@ describe('soloStore', () => {
     vi.resetModules()
     const second = (await loadStore()).store.TAB_ID
     expect(first).not.toBe(second)
+  })
+})
+
+describe('Rangkuman sesi', () => {
+  const pomodoro = createSession({ techniqueId: 'pomodoro', checkIn: true, now: START, random: () => 0 })
+  const summaryAt = (session, at, reason, options) => buildSoloSummary(session, buildSoloEntry(session, at, reason), options)
+
+  it('selesai: 4 dari 4 putaran, 100 menit, 20 poin (M32)', () => {
+    const summary = summaryAt(pomodoro, START + 115 * MIN, END_REASON.COMPLETED)
+    expect(summary).toMatchObject({ techniqueName: 'Pomodoro', round: 4, roundCount: 4, blockMin: null, points: 20 })
+    expect(summary.checkInStatus).toBe(CHECK_IN_STATUS.ON)
+  })
+
+  it('dihentikan di putaran 2 (M33)', () => {
+    expect(summaryAt(pomodoro, START + 40 * MIN, END_REASON.MANUAL)).toMatchObject({ round: 2, points: 7 })
+  })
+
+  it('Check-In terlewat: status terlewat dan nomornya (M34)', () => {
+    const summary = summaryAt(pomodoro, START + 4 * MIN, END_REASON.MISSED_CHECKIN, { missedNumber: 1 })
+    expect(summary).toMatchObject({ checkInStatus: CHECK_IN_STATUS.MISSED, missedNumber: 1, round: 1 })
+  })
+
+  it('satu blok tanpa Check-In: panjang blok, poin 0 (M35)', () => {
+    const block = createSession({ techniqueId: 'block', blockMin: 25, checkIn: false, now: START })
+    const summary = summaryAt(block, START + 25 * MIN, END_REASON.COMPLETED)
+    expect(summary).toMatchObject({ blockMin: 25, points: 0, checkInStatus: CHECK_IN_STATUS.OFF })
   })
 })
 

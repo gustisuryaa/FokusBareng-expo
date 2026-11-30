@@ -190,8 +190,9 @@ Draf usulan. Gusti boleh mengganti kalimatnya, tapi strukturnya dipertahankan: j
 | Seri, keduanya melewatkan Check-In | M16 · D11 | Kalian berdua melewatkan Check-In ke-{n}. |
 | Seri, keduanya terputus | M16 · D11 | Kalian berdua terputus lebih dari 10 detik. |
 | Menang, lawan keluar | M09 · D06 | {Lawan} keluar dari Arena. |
-| Sesi mandiri dihentikan karena keluar tab (Sheet/Dialog) | M12 · D08 | Keluar tab / Sesi dihentikan / Kamu meninggalkan tab lebih dari 10 detik saat fokus. Menit di luar tab tidak dihitung. / {n} menit fokus tersimpan, +{p} poin. / Lihat riwayat, Kembali ke Dasbor |
-| Konfirmasi akhiri sesi mandiri (Sheet/Dialog) | M12 · D08 | Akhiri sesi? / {n} menit fokus tetap tersimpan, +{p} poin. / Lanjut fokus, Akhiri sesi |
+| Rangkuman sesi, keluar tab (pola M34) | M34 | Keluar tab / Sesi berhenti / Kamu meninggalkan tab lebih dari 10 detik saat fokus. Menit fokus sebelum itu tetap dihitung. |
+| Rangkuman sesi, Satu blok dihentikan (pola M33) | M33 | Kamu berhenti sebelum blok selesai. Menit fokus sebelum itu tetap tercatat. |
+| Dialog Check-In terlewat di sesi mandiri | M14 | Tombol: Lihat rangkuman |
 | Kembali dalam toleransi (Toast) | M12 · D08 | Kamu keluar tab {d} detik. Lebih dari 10 detik saat fokus, sesi berhenti. |
 | Status riwayat mandiri | M10 · D07 | Selesai, Diakhiri, Lewat Check-In, Keluar tab |
 | Wake Lock tidak didukung (Toast) | Arena | Layar bisa mati sendiri di perangkat ini. Matikan kunci layar otomatis selama battle. |

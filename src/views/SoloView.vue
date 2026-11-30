@@ -87,6 +87,11 @@ onMounted(() => {
     router.replace({ name: 'solo-session' })
     return
   }
+  // Rangkuman yang belum tersimpan dibuka lagi supaya menit fokusnya tidak hilang
+  if (soloStore.result && soloStore.result.status !== 'saved') {
+    router.replace({ name: 'solo-summary' })
+    return
+  }
   loadHistory()
 })
 </script>
