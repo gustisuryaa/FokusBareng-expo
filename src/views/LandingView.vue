@@ -127,6 +127,8 @@ function tierBadgeSize(tierId) {
 <template>
   <div class="landing">
     <a href="#main-content" class="landing__skip body-14-semibold">Lewati ke konten utama</a>
+    <!-- Garis progres gulir, seperti sisa waktu timer. Hanya di peramban yang mendukung animation-timeline. -->
+    <div class="landing__progress" aria-hidden="true" />
     <header class="landing__nav">
       <a href="/" class="landing__brand" aria-label="FokusBareng, muat ulang halaman" @click="reloadFromTop">
         <BrandLogo class="title-20 d-heading-24" />
@@ -202,7 +204,7 @@ function tierBadgeSize(tierId) {
 
       <section id="cara-main" class="landing__band landing__band--surface landing__band--compact" aria-labelledby="steps-title">
         <div class="landing__wrap landing__stack">
-          <div class="landing__heading">
+          <div v-reveal class="landing__heading">
             <h2 id="steps-title" class="heading-28 d-heading-40">Empat langkah, satu timer.</h2>
           </div>
           <ol v-reveal class="landing__steps">
@@ -222,7 +224,7 @@ function tierBadgeSize(tierId) {
 
       <section id="aturan" class="landing__band" aria-labelledby="rules-title">
         <div class="landing__wrap landing__split">
-          <div class="landing__heading landing__side">
+          <div v-reveal class="landing__heading landing__side">
             <h2 id="rules-title" class="heading-28 d-heading-40">Wasitnya otomatis, jadi tidak ada debat.</h2>
             <p class="body-14-regular d-body-16-regular landing__muted">
               Setiap jawaban Check-In dicatat dengan waktu server. Hasil battle ditentukan dari catatan itu, bukan dari
@@ -234,10 +236,11 @@ function tierBadgeSize(tierId) {
               <span>Kondisi di Arena</span>
               <span>Keputusan wasit</span>
             </div>
-            <ul class="landing__rules">
+            <ul v-reveal class="landing__rules">
               <li
-                v-for="rule in refereeRules"
+                v-for="(rule, index) in refereeRules"
                 :key="rule.text"
+                :style="{ '--row': index }"
                 class="landing__rule"
                 :class="{ 'landing__rule--draw': rule.outcome === 'Seri' }"
               >
@@ -257,7 +260,7 @@ function tierBadgeSize(tierId) {
       <section id="gelar" class="landing__band landing__band--surface" aria-labelledby="tiers-title">
         <div class="landing__wrap landing__stack">
           <div class="landing__tiers-head">
-            <div class="landing__heading">
+            <div v-reveal class="landing__heading">
               <h2 id="tiers-title" class="heading-28 d-heading-40">
                 Kumpulkan poin tiap sesi, <br class="only-desktop" />naikkan gelarmu.
               </h2>
@@ -284,7 +287,7 @@ function tierBadgeSize(tierId) {
 
       <section class="landing__band landing__band--compact" aria-labelledby="solo-title">
         <div class="landing__wrap landing__split landing__split--center">
-          <div class="landing__heading landing__side">
+          <div v-reveal class="landing__heading landing__side">
             <h2 id="solo-title" class="heading-28 d-heading-40">Belum ada lawan? Fokus sendiri dulu.</h2>
             <p class="body-14-regular d-body-16-regular landing__muted">
               Pilih ritme belajar, nyalakan timer, dan Check-In acak tetap jalan supaya kamu jujur ke diri sendiri.
@@ -324,7 +327,7 @@ function tierBadgeSize(tierId) {
       </section>
 
       <section class="landing__band landing__band--surface landing__final" aria-labelledby="final-title">
-        <div class="landing__wrap landing__final-inner">
+        <div v-reveal class="landing__wrap landing__final-inner">
           <h2 id="final-title" class="heading-28 d-heading-48">Mulai satu sesi hari ini.</h2>
           <p class="body-14-regular d-body-16-regular landing__muted">
             Buat room sekarang dan kirim tautannya ke teman sekelas.
@@ -856,26 +859,117 @@ function tierBadgeSize(tierId) {
   gap: var(--space-8);
 }
 
+.landing__progress {
+  display: none;
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .landing__progress {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: var(--z-menu);
+      display: block;
+      height: var(--progress-height);
+      background-color: var(--accent-amber);
+      transform: scaleX(0);
+      transform-origin: left;
+      pointer-events: none;
+      animation: landing-progress linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+@keyframes landing-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /* Judul section: satu gerak masuk per section, bukan per elemen (design_terbaru.md bagian 7) */
+  .landing__heading.reveal,
+  .landing__final-inner.reveal {
+    opacity: 0;
+    transform: translateY(var(--space-16));
+    transition:
+      opacity 480ms var(--ease-out),
+      transform 480ms var(--ease-out);
+  }
+
+  .landing__heading.reveal.is-visible,
+  .landing__final-inner.reveal.is-visible {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Cara main: bar timer berjalan dari langkah 1 ke 4, tiap langkah menyala saat bar-nya terisi */
   .landing__steps.reveal .landing__step-fill {
     transform: scaleX(0);
     transform-origin: left;
-    transition: transform 520ms var(--ease-out);
-    transition-delay: calc(var(--i, 0) * 110ms + 80ms);
+    transition: transform 640ms var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 260ms + 120ms);
   }
 
   .landing__steps.reveal.is-visible .landing__step-fill {
     transform: scaleX(1);
   }
 
+  .landing__steps.reveal .landing__step h3,
+  .landing__steps.reveal .landing__step p {
+    opacity: 0.32;
+    transition: opacity 420ms var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 260ms + 360ms);
+  }
+
+  .landing__steps.reveal.is-visible .landing__step h3,
+  .landing__steps.reveal.is-visible .landing__step p {
+    opacity: 1;
+  }
+
+  /* Aturan: wasit mengecap keputusan baris demi baris */
+  .landing__rules.reveal .landing__outcome {
+    opacity: 0;
+    transform: scale(0.8);
+    transition:
+      opacity 220ms var(--ease-out),
+      transform 360ms var(--ease-stamp);
+    transition-delay: calc(var(--row, 0) * 150ms + 250ms);
+  }
+
+  .landing__rules.reveal.is-visible .landing__outcome {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* Gelar: tangga dinaiki dari Teralihkan ke Jawara, Jawara memantul sekali di puncak */
   .landing__tiers.reveal .landing__tier {
-    transform: translateY(10px);
-    transition: transform 360ms var(--ease-out);
-    transition-delay: calc(var(--tier-step, 0) * 70ms);
+    opacity: 0;
+    transform: translateY(var(--space-24));
+    transition:
+      opacity 400ms var(--ease-out),
+      transform 520ms var(--ease-out);
+    transition-delay: calc(var(--tier-step, 0) * 120ms + 100ms);
   }
 
   .landing__tiers.reveal.is-visible .landing__tier {
+    opacity: 1;
     transform: none;
+  }
+
+  .landing__tiers.reveal.is-visible .landing__tier--jawara :deep(img) {
+    animation: landing-crown 520ms var(--ease-stamp) 1000ms both;
+  }
+
+  @keyframes landing-crown {
+    40% {
+      transform: scale(1.12);
+    }
+
+    100% {
+      transform: none;
+    }
   }
 
   .landing__rhythms.reveal .landing__rhythm-fill {
