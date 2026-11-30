@@ -10,6 +10,7 @@ import RhythmBar from '@/components/solo/RhythmBar.vue'
 import { useIsDesktop } from '@/composables/useMediaQuery'
 import { NORMAL_RULES, SOLO_RULES, TIERS } from '@/config/gameRules'
 import { vReveal } from '@/directives/reveal'
+import { reloadFromTop } from '@/lib/reloadPage'
 
 const NAV_SECTIONS = [
   { id: 'cara-main', label: 'Cara main' },
@@ -127,7 +128,7 @@ function tierBadgeSize(tierId) {
   <div class="landing">
     <a href="#main-content" class="landing__skip body-14-semibold">Lewati ke konten utama</a>
     <header class="landing__nav">
-      <a href="#" class="landing__brand" aria-label="FokusBareng, kembali ke atas">
+      <a href="/" class="landing__brand" aria-label="FokusBareng, muat ulang halaman" @click="reloadFromTop">
         <BrandLogo class="title-20 d-heading-24" />
       </a>
       <nav class="landing__nav-actions" aria-label="Navigasi utama">

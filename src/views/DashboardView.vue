@@ -16,6 +16,7 @@ import { useTierProgress } from '@/composables/useTierProgress'
 import { showToast } from '@/composables/useToast'
 import { NORMAL_RULES, SOLO_RULES, resolveMode } from '@/config/gameRules'
 import { createRoom, getProfile, signOut } from '@/services'
+import { reloadFromTop } from '@/lib/reloadPage'
 import { authStore } from '@/stores/authStore'
 
 const route = useRoute()
@@ -89,7 +90,9 @@ onMounted(loadProfile)
 <template>
   <div class="dashboard">
     <header class="dashboard__header">
-      <BrandLogo class="heading-24 only-desktop" />
+      <a :href="route.fullPath" class="dashboard__brand only-desktop" aria-label="FokusBareng, muat ulang halaman" @click="reloadFromTop">
+        <BrandLogo class="heading-24" />
+      </a>
       <div class="dashboard__header-actions">
         <p class="caption-12-semibold dashboard__points-chip only-desktop">{{ statValue(tier.points, ' poin') }}</p>
         <ProfileMenu :name="authStore.user?.name ?? ''" :email="authStore.user?.email" @sign-out="handleSignOut" />
@@ -222,6 +225,19 @@ onMounted(loadProfile)
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+
+.dashboard__brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  text-decoration: none;
+  border-radius: var(--radius-pill);
+}
+
+.dashboard__brand:focus-visible {
+  outline: var(--focus-ring-width) solid var(--text-primary);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .dashboard__header-actions {
