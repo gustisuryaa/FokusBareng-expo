@@ -19,17 +19,12 @@
 }
 
 .tablet__body {
-  /* Warna perangkat, bukan token UI */
-  --device-bezel: #000;
-  --device-rim: #8e8e93;
-  --device-rim-inner: #2c2c2e;
-
   padding: 2.9cqw;
   background-color: var(--device-bezel);
   border-radius: 4.4cqw;
   box-shadow:
-    inset 0 0 0 0.25cqw var(--device-rim-inner),
-    0 0 0 max(1px, 0.2cqw) var(--device-rim);
+    inset 0 0 0 0.25cqw var(--device-tablet-rim-inner),
+    0 0 0 max(1px, 0.2cqw) var(--device-tablet-rim);
 }
 
 .tablet__screen {

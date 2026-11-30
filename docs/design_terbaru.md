@@ -7,7 +7,8 @@ Sejak v1.4, **sumber tampilan adalah page Figma "Redesign v2"** (file `RQqGaXQwv
 ## 1. Arah visual
 
 - Dark minimalis, aksen amber. Satu instrumen utama per layar (timer di Arena, angka hasil di Hasil, gelar di Dasbor).
-- Label kecil memakai JetBrains Mono kapital. Semua angka, termasuk timer, memakai **Plus Jakarta Sans** (bukan mono).
+- Dial antislop: `ENERGY 2 / RHYTHM 3 / MOTION 2` (kontras tajam dan aksen amber terkendali, komposisi antar-section bervariasi, gerak scroll khusus pada visualisasi timer/progres dan ritme belajar tanpa fade-up generik di tiap teks).
+- Seluruh teks memakai **Plus Jakarta Sans**, termasuk label kecil dan semua angka. Tidak ada font mono dan tidak ada teks kapital semua. Label kecil memakai Caption/12 SemiBold dengan huruf biasa (sentence case).
 - Tombol berbentuk pil.
 - Pemisah antarbagian lewat perbedaan warna latar (`bg/base`, `bg/surface`, `bg/elevated`), bukan garis.
 - Ring sisa waktu boleh dipakai di Arena.
@@ -70,11 +71,6 @@ Kelas CSS = nama style dengan `/` dan spasi diganti `-`, huruf kecil. Contoh: `B
 | Caption/13 Regular | Plus Jakarta Sans Regular | 13 | auto | 0 |
 | Caption/12 SemiBold | Plus Jakarta Sans SemiBold | 12 | auto | 0 |
 | Caption/12 Regular | Plus Jakarta Sans Regular | 12 | auto | 0 |
-| Label/12 | JetBrains Mono Medium | 12 | auto | 1.4 px |
-| Label/14 | JetBrains Mono Medium | 14 | auto | 0 |
-| Label/14 Regular | JetBrains Mono Regular | 14 | auto | 0 |
-| Label/VS S | JetBrains Mono Bold | 14 | auto | 0 |
-| Label/VS L | JetBrains Mono Bold | 24 | auto | 0 |
 
 - Angka yang berubah (timer, hitung mundur) memakai `font-variant-numeric: tabular-nums` supaya lebarnya tidak bergoyang.
 - Font di-host lokal, bukan dari CDN.
@@ -98,7 +94,7 @@ Komponen dasar ada di section "Komponen v2" di Figma:
 
 Pola lain di layar:
 - **Sheet** dari bawah (mobile) dan **Dialog** (desktop), latar `overlay/scrim`.
-- **Lencana gelar:** Teralihkan lingkaran putus-putus, Terjaga cincin amber dengan titik, Teguh segi enam, Tajam belah ketupat bergaris dalam, Jawara perisai bertingkat (`accent/jawara`).
+- **Lencana gelar:** aset PNG transparan di `src/assets/tiers/` (`teralihkan.png`, `terjaga.png`, `teguh.png`, `tajam.png`, `jawara.png`); versi terkunci ditampilkan abu-abu dengan `--tier-locked-opacity`.
 - **Tangga gelar:** sheet di mobile (M01g), dibuka dengan mengetuk area gelar di Dasbor.
 - **Jejak Check-In:** penanda Check-In yang sudah lewat di Arena. Kartu Arena menampilkan jumlah Check-In, bukan nama gelar.
 - **Menu profil:** berisi Keluar (WBS 3.2.3).

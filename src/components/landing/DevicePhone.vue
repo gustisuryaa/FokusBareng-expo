@@ -24,19 +24,13 @@
 }
 
 .phone__body {
-  /* Warna perangkat, bukan token UI */
-  --device-bezel: #000;
-  --device-rim: #4a4a4f;
-  --device-rim-inner: #26262a;
-  --device-button: #3a3a3e;
-
   position: relative;
   padding: 3.6cqw;
   background-color: var(--device-bezel);
   border-radius: 15.5cqw;
   box-shadow:
-    inset 0 0 0 0.6cqw var(--device-rim-inner),
-    0 0 0 max(1.5px, 0.9cqw) var(--device-rim);
+    inset 0 0 0 0.6cqw var(--device-phone-rim-inner),
+    0 0 0 max(1.5px, 0.9cqw) var(--device-phone-rim);
 }
 
 .phone__screen {
@@ -55,14 +49,14 @@
   background-color: var(--device-bezel);
   border-radius: var(--radius-pill);
   /* Layar aplikasi juga gelap, jadi tepinya perlu sedikit terang supaya bentuknya terbaca */
-  box-shadow: 0 0 0 max(1px, 0.4cqw) var(--device-rim-inner);
+  box-shadow: 0 0 0 max(1px, 0.4cqw) var(--device-phone-rim-inner);
   transform: translateX(-50%);
 }
 
 .phone__button {
   position: absolute;
   width: 1.2cqw;
-  background-color: var(--device-button);
+  background-color: var(--device-phone-button);
 }
 
 .phone__button--action,

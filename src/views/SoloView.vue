@@ -8,6 +8,7 @@ import TechniquePicker from '@/components/solo/TechniquePicker.vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import AppSwitch from '@/components/ui/AppSwitch.vue'
+import { useIsDesktop } from '@/composables/useMediaQuery'
 import { useServerClock } from '@/composables/useServerClock'
 import { SOLO_RULES } from '@/config/gameRules'
 import { buildSegments, createSession, formatDuration, getPlanMs, getTechnique, summarizeSolo } from '@/domain/solo'
@@ -19,9 +20,11 @@ defineProps({
 })
 
 const router = useRouter()
+const isDesktop = useIsDesktop()
 const { now, read } = useServerClock()
 
 const entries = ref({})
+const loading = ref(true)
 const loadError = ref(false)
 const summary = computed(() => summarizeSolo(entries.value, now.value))
 
@@ -29,6 +32,7 @@ const techniqueId = ref(SOLO_RULES.defaultTechniqueId)
 const blockMin = ref(SOLO_RULES.defaultBlockMin)
 const checkIn = ref(SOLO_RULES.checkInDefault)
 const responseSec = SOLO_RULES.checkIn.responseWindowMs / 1000
+const pointsChip = `1 poin per ${SOLO_RULES.minutesPerPoint} mnt`
 
 const totalText = computed(() => formatDuration(getPlanMs(buildSegments(getTechnique(techniqueId.value), blockMin.value))))
 
@@ -37,7 +41,13 @@ const historyRows = computed(() =>
   summary.value.recent.map((entry) => ({
     id: entry.id,
     name: getTechnique(entry.technique)?.name ?? entry.technique,
-    meta: `${dateFormat.format(entry.endedAt)} · ${entry.completed ? 'Selesai' : 'Dihentikan'}`,
+    meta: [
+      dateFormat.format(entry.endedAt),
+      entry.completed ? 'Selesai' : 'Dihentikan',
+      entry.points > 0 ? `+${entry.points} poin` : null,
+    ]
+      .filter(Boolean)
+      .join(' · '),
     focus: `${entry.focusMin} mnt`,
   })),
 )
@@ -47,17 +57,25 @@ function startSession() {
   router.push({ name: 'solo-session' })
 }
 
-onMounted(async () => {
+async function loadHistory() {
+  loading.value = true
+  loadError.value = false
+  try {
+    entries.value = await listSoloSessions()
+  } catch {
+    loadError.value = true
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
   // Sesi yang masih berjalan di tab ini (misalnya setelah refresh) dilanjutkan
   if (soloStore.session) {
     router.replace({ name: 'solo-session' })
     return
   }
-  try {
-    entries.value = await listSoloSessions()
-  } catch {
-    loadError.value = true
-  }
+  loadHistory()
 })
 </script>
 
@@ -65,7 +83,7 @@ onMounted(async () => {
   <div class="solo" :class="`solo--${step}`">
     <header class="solo__app-header only-desktop">
       <BrandLogo class="heading-24" />
-      <p class="label-12 solo__chip">BELAJAR MANDIRI · TANPA POIN</p>
+      <p class="caption-12-semibold solo__chip">Belajar mandiri · {{ pointsChip }}</p>
     </header>
 
     <main class="solo__body">
@@ -76,17 +94,16 @@ onMounted(async () => {
             <AppIcon name="back" />
           </RouterLink>
           <p class="solo__chip body-16-semibold">Belajar Mandiri</p>
-          <p class="solo__chip label-12">TANPA POIN</p>
+          <p class="solo__chip caption-12-semibold">{{ pointsChip }}</p>
         </div>
         <RouterLink :to="{ name: 'dashboard' }" class="solo__icon-button solo__icon-button--panel only-desktop" aria-label="Kembali ke Dasbor">
           <AppIcon name="back" />
         </RouterLink>
 
         <div class="solo__intro">
-          <p class="label-12 solo__muted">FOKUS SENDIRI</p>
           <h1 id="solo-title" class="heading-28 d-heading-48">Belajar tanpa lawan</h1>
           <p class="body-16-regular solo__muted">
-            Tidak ada poin dan gelar. Check-In acak tetap bisa dinyalakan supaya kamu tidak meninggalkan layar.
+            Setiap {{ SOLO_RULES.minutesPerPoint }} menit fokus memberi 1 poin dan ikut menaikkan gelarmu. Nyalakan Check-In acak supaya poinnya terhitung.
           </p>
         </div>
 
@@ -108,9 +125,13 @@ onMounted(async () => {
           </div>
         </dl>
 
-        <section class="solo__history" aria-labelledby="history-title">
-          <h2 id="history-title" class="label-12 solo__muted">RIWAYAT</h2>
-          <p v-if="loadError" class="body-16-semibold" role="alert">Riwayat gagal dimuat.</p>
+        <section class="solo__history" aria-labelledby="history-title" :aria-busy="loading">
+          <h2 id="history-title" class="caption-12-semibold solo__muted">Riwayat</h2>
+          <p v-if="loading" class="body-14-regular solo__muted" role="status">Memuat riwayat…</p>
+          <div v-else-if="loadError" class="solo__error" role="alert">
+            <p class="body-16-semibold">Riwayat gagal dimuat.</p>
+            <button type="button" class="solo__retry body-14-semibold" @click="loadHistory">Coba lagi</button>
+          </div>
           <template v-else-if="historyRows.length === 0">
             <p class="body-16-semibold">Belum ada sesi mandiri.</p>
             <p class="caption-13-regular d-body-14-regular solo__muted">Sesi yang selesai muncul di sini dengan teknik dan durasinya.</p>
@@ -136,12 +157,11 @@ onMounted(async () => {
             <AppIcon name="back" />
           </RouterLink>
           <p class="solo__chip body-16-semibold">Teknik belajar</p>
-          <p class="solo__chip label-12">TANPA POIN</p>
+          <p class="solo__chip caption-12-semibold">{{ pointsChip }}</p>
         </div>
 
         <div class="solo__intro solo__intro--technique">
-          <p class="label-12 solo__muted">LAMAN PEMILIHAN TEKNIK</p>
-          <h1 id="technique-title" class="heading-28 d-heading-40">Pilih cara fokusmu</h1>
+          <component :is="isDesktop ? 'h2' : 'h1'" id="technique-title" class="heading-28 d-heading-40">Pilih cara fokusmu</component>
         </div>
 
         <TechniquePicker v-model="techniqueId" v-model:block-min="blockMin" />
@@ -149,7 +169,7 @@ onMounted(async () => {
         <div class="solo__setting">
           <div class="solo__setting-text">
             <p id="checkin-setting" class="body-16-bold">Check-In acak</p>
-            <p id="checkin-setting-desc" class="caption-13-regular solo__muted">Jawab dalam {{ responseSec }} detik, sama seperti di Arena.</p>
+            <p id="checkin-setting-desc" class="caption-13-regular solo__muted">Jawab dalam {{ responseSec }} detik, sama seperti di Arena. Tanpa Check-In tidak ada poin.</p>
           </div>
           <AppSwitch v-model="checkIn" labelledby="checkin-setting" describedby="checkin-setting-desc" />
         </div>
@@ -158,7 +178,7 @@ onMounted(async () => {
           <p class="solo__total">
             <span class="solo__muted">
               <span class="only-mobile body-14-regular">Total sesi</span>
-              <span class="only-desktop label-12">TOTAL SESI</span>
+              <span class="only-desktop caption-12-semibold">Total sesi</span>
             </span>
             <span class="body-14-semibold d-heading-24">{{ totalText }}</span>
           </p>
@@ -211,9 +231,6 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   min-height: var(--tap-min);
-  padding: 0 var(--space-16);
-  background-color: var(--bg-surface);
-  border-radius: var(--radius-pill);
 }
 
 .solo__icon-button {
@@ -225,6 +242,37 @@ onMounted(async () => {
   background-color: var(--bg-surface);
   border-radius: var(--radius-pill);
   color: var(--text-primary);
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.solo__icon-button:active {
+  background-color: var(--bg-pressed);
+}
+
+@media (hover: hover) {
+  .solo__icon-button:hover {
+    background-color: var(--bg-elevated);
+  }
+}
+
+.solo__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-12);
+}
+
+.solo__retry {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-16);
+  background: transparent;
+  border: var(--line-width) solid var(--line-input);
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+}
+
+.solo__retry:active {
+  background-color: var(--bg-pressed);
 }
 
 .solo__intro {
@@ -344,8 +392,7 @@ onMounted(async () => {
     display: flex;
     flex-direction: column;
     max-width: none;
-    height: 100dvh;
-    min-height: 0;
+    min-height: 100dvh;
   }
 
   .solo__app-header {

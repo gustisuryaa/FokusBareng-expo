@@ -2,7 +2,7 @@
 import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: Landing page v2 (165:236), L01 desktop 1440, L02 mobile 390. Pengguna yang sudah masuk diarahkan router ke Dasbor.
 // Angka aturan dibaca dari gameRules.js supaya ikut berubah bila angka [USULAN] diganti.
-import { computed } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import ArenaPreview from '@/components/landing/ArenaPreview.vue'
 import TierBadge from '@/components/profile/TierBadge.vue'
@@ -10,6 +10,58 @@ import RhythmBar from '@/components/solo/RhythmBar.vue'
 import { useIsDesktop } from '@/composables/useMediaQuery'
 import { NORMAL_RULES, SOLO_RULES, TIERS } from '@/config/gameRules'
 import { vReveal } from '@/directives/reveal'
+
+const NAV_SECTIONS = [
+  { id: 'cara-main', label: 'Cara main' },
+  { id: 'aturan', label: 'Aturan' },
+  { id: 'gelar', label: 'Gelar' },
+]
+// Section aktif = yang batas atasnya terakhir melewati 35% tinggi layar; tetap Gelar sampai paling bawah
+const ACTIVE_LINE = 0.35
+const activeId = ref(null)
+const linkEls = ref({})
+const indicator = ref({ x: 0, width: 0 })
+const snap = ref(false)
+const mobileMenuOpen = ref(false)
+
+function updateActive() {
+  let current = null
+  for (const { id } of NAV_SECTIONS) {
+    const el = document.getElementById(id)
+    if (el && el.getBoundingClientRect().top <= window.innerHeight * ACTIVE_LINE) current = id
+  }
+  // Dari tidak ada ke ada: langsung pindah tanpa meluncur dari kiri
+  snap.value = activeId.value === null
+  activeId.value = current
+  moveIndicator()
+}
+
+function moveIndicator() {
+  const link = linkEls.value[activeId.value]
+  if (!link || link.offsetWidth === 0) return
+  indicator.value = { x: link.offsetLeft, width: link.offsetWidth }
+}
+
+function onKeydown(event) {
+  if (event.key === 'Escape' && mobileMenuOpen.value) {
+    mobileMenuOpen.value = false
+  }
+}
+
+onMounted(async () => {
+  await nextTick()
+  updateActive()
+  document.fonts?.ready.then(updateActive)
+  window.addEventListener('scroll', updateActive, { passive: true })
+  window.addEventListener('resize', updateActive)
+  window.addEventListener('keydown', onKeydown)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', updateActive)
+  window.removeEventListener('resize', updateActive)
+  window.removeEventListener('keydown', onKeydown)
+})
 
 const rules = NORMAL_RULES
 const isDesktop = useIsDesktop()
@@ -29,14 +81,14 @@ const steps = [
 ]
 
 const refereeRules = [
-  { text: `Tidak menjawab Check-In dalam ${responseSec} detik`, outcome: 'KALAH' },
-  { text: 'Keluar dari Arena sebelum timer habis', outcome: 'KALAH' },
-  { text: `Terputus lebih dari ${toleranceSec} detik`, outcome: 'KALAH' },
-  { text: 'Dua pemain melewatkan Check-In yang sama', outcome: 'SERI' },
-  { text: 'Timer habis dan dua-duanya bertahan', outcome: 'SERI' },
+  { text: `Tidak menjawab Check-In dalam ${responseSec} detik`, outcome: 'Kalah' },
+  { text: 'Keluar dari Arena sebelum timer habis', outcome: 'Kalah' },
+  { text: `Terputus lebih dari ${toleranceSec} detik`, outcome: 'Kalah' },
+  { text: 'Dua pemain melewatkan Check-In yang sama', outcome: 'Seri' },
+  { text: 'Timer habis dan dua-duanya bertahan', outcome: 'Seri' },
 ]
 
-const pointsText = `Menang +${rules.points.win} · Seri +${rules.points.draw} · Kalah +${rules.points.lose}`
+const pointsText = `Menang +${rules.points.win} · Seri +${rules.points.draw} · Kalah +${rules.points.lose} · Mandiri +1 / ${SOLO_RULES.minutesPerPoint} mnt`
 
 const MINUTE = 60_000
 function rhythmOf(technique) {
@@ -50,7 +102,7 @@ function rhythmOf(technique) {
 }
 
 function techniqueCaption(technique) {
-  if (technique.breakMin === 0) return 'TANPA JEDA'
+  if (technique.breakMin === 0) return 'Tanpa jeda'
   return `${technique.focusMin}/${technique.breakMin} × ${technique.rounds}`
 }
 
@@ -60,24 +112,75 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   caption: techniqueCaption(technique),
   items: rhythmOf(technique),
 }))
+
+function tierBadgeSize(tierId) {
+  if (isDesktop.value) {
+    if (tierId === 'jawara') return 56
+    if (tierId === 'tajam' || tierId === 'teguh') return 40
+    return 32
+  }
+  return tierId === 'jawara' ? 40 : 28
+}
 </script>
 
 <template>
   <div class="landing">
+    <a href="#main-content" class="landing__skip body-14-semibold">Lewati ke konten utama</a>
     <header class="landing__nav">
-      <BrandLogo class="title-20 d-heading-24" />
+      <a href="#" class="landing__brand" aria-label="FokusBareng, kembali ke atas">
+        <BrandLogo class="title-20 d-heading-24" />
+      </a>
       <nav class="landing__nav-actions" aria-label="Navigasi utama">
         <ul class="landing__links only-desktop">
-          <li><a href="#cara-main" class="body-14-semibold">Cara main</a></li>
-          <li><a href="#aturan" class="body-14-semibold">Aturan</a></li>
-          <li><a href="#gelar" class="body-14-semibold">Gelar</a></li>
+          <li
+            class="landing__indicator"
+            :class="{ 'is-visible': activeId, 'is-snap': snap }"
+            :style="{ width: `${indicator.width}px`, transform: `translateX(${indicator.x}px)` }"
+            aria-hidden="true"
+          />
+          <li v-for="section in NAV_SECTIONS" :key="section.id">
+            <a
+              :ref="(el) => (linkEls[section.id] = el)"
+              :href="`#${section.id}`"
+              class="body-14-semibold"
+              :class="{ 'is-active': activeId === section.id }"
+              :aria-current="activeId === section.id ? 'location' : undefined"
+            >{{ section.label }}</a>
+          </li>
         </ul>
+        <button
+          type="button"
+          class="landing__menu-btn body-14-semibold only-mobile"
+          :aria-expanded="mobileMenuOpen"
+          aria-controls="landing-mobile-nav"
+          @click="mobileMenuOpen = !mobileMenuOpen"
+        >
+          {{ mobileMenuOpen ? 'Tutup' : 'Menu' }}
+        </button>
         <RouterLink :to="{ name: 'login' }" class="landing__pill landing__pill--secondary body-14-semibold">Masuk</RouterLink>
         <RouterLink :to="{ name: 'register' }" class="landing__pill landing__pill--primary body-14-semibold">Daftar</RouterLink>
       </nav>
     </header>
 
-    <main>
+    <nav
+      v-if="mobileMenuOpen"
+      id="landing-mobile-nav"
+      class="landing__mobile-drawer only-mobile"
+      aria-label="Navigasi bagian"
+    >
+      <a
+        v-for="section in NAV_SECTIONS"
+        :key="section.id"
+        :href="`#${section.id}`"
+        class="landing__mobile-link body-16-semibold"
+        :class="{ 'is-active': activeId === section.id }"
+        @click="mobileMenuOpen = false"
+      >
+        {{ section.label }}
+      </a>
+    </nav>
+
+    <main id="main-content">
       <section class="landing__hero landing__wrap" aria-labelledby="hero-title">
         <div class="landing__hero-text">
           <h1 id="hero-title" class="heading-40 d-display-56">Fokus bareng teman. Yang lengah duluan, kalah.</h1>
@@ -96,15 +199,19 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
         <ArenaPreview class="landing__visual" />
       </section>
 
-      <section id="cara-main" class="landing__band landing__band--surface" aria-labelledby="steps-title">
-        <div v-reveal class="landing__wrap landing__stack">
-          <div class="landing__heading reveal-item">
-            <p class="label-12 landing__muted">CARA MAIN</p>
+      <section id="cara-main" class="landing__band landing__band--surface landing__band--compact" aria-labelledby="steps-title">
+        <div class="landing__wrap landing__stack">
+          <div class="landing__heading">
             <h2 id="steps-title" class="heading-28 d-heading-40">Empat langkah, satu timer.</h2>
           </div>
-          <ol class="landing__steps">
+          <ol v-reveal class="landing__steps">
             <li v-for="(step, index) in steps" :key="step.title" class="landing__step" :style="{ '--i': index }">
-              <span class="label-12 d-label-vs-l landing__amber">{{ String(index + 1).padStart(2, '0') }}</span>
+              <div class="landing__step-head">
+                <span class="title-20 d-heading-24 landing__amber">{{ String(index + 1).padStart(2, '0') }}</span>
+                <span class="landing__step-bar" aria-hidden="true">
+                  <span class="landing__step-fill" :style="{ width: `${(index + 1) * 25}%` }" />
+                </span>
+              </div>
               <h3 class="title-20">{{ step.title }}</h3>
               <p class="body-14-regular landing__muted">{{ step.body }}</p>
             </li>
@@ -113,58 +220,70 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
       </section>
 
       <section id="aturan" class="landing__band" aria-labelledby="rules-title">
-        <div v-reveal class="landing__wrap landing__split">
-          <div class="landing__heading landing__side reveal-item">
-            <p class="label-12 landing__muted">ATURAN WASIT</p>
+        <div class="landing__wrap landing__split">
+          <div class="landing__heading landing__side">
             <h2 id="rules-title" class="heading-28 d-heading-40">Wasitnya otomatis, jadi tidak ada debat.</h2>
             <p class="body-14-regular d-body-16-regular landing__muted">
               Setiap jawaban Check-In dicatat dengan waktu server. Hasil battle ditentukan dari catatan itu, bukan dari
               pengakuan pemain.
             </p>
           </div>
-          <ul class="landing__rules">
-            <li
-              v-for="(rule, index) in refereeRules"
-              :key="rule.text"
-              class="landing__rule reveal-item"
-              :style="{ '--i': index + 1 }"
-            >
-              <span class="body-16-semibold">{{ rule.text }}</span>
-              <span class="label-12" :class="rule.outcome === 'KALAH' ? 'landing__danger' : 'landing__muted'">
-                {{ rule.outcome }}
-              </span>
-            </li>
-          </ul>
+          <div class="landing__ledger">
+            <div class="landing__ledger-head caption-12-semibold landing__muted" aria-hidden="true">
+              <span>Kondisi di Arena</span>
+              <span>Keputusan wasit</span>
+            </div>
+            <ul class="landing__rules">
+              <li
+                v-for="rule in refereeRules"
+                :key="rule.text"
+                class="landing__rule"
+                :class="{ 'landing__rule--draw': rule.outcome === 'Seri' }"
+              >
+                <span class="body-16-semibold">{{ rule.text }}</span>
+                <span
+                  class="landing__outcome caption-12-semibold"
+                  :class="rule.outcome === 'Kalah' ? 'landing__outcome--danger' : 'landing__outcome--draw'"
+                >
+                  {{ rule.outcome }}
+                </span>
+              </li>
+            </ul>
+          </div>
         </div>
       </section>
 
       <section id="gelar" class="landing__band landing__band--surface" aria-labelledby="tiers-title">
-        <div v-reveal class="landing__wrap landing__stack">
-          <div class="landing__tiers-head reveal-item">
+        <div class="landing__wrap landing__stack">
+          <div class="landing__tiers-head">
             <div class="landing__heading">
-              <p class="label-12 landing__muted">TANGGA GELAR</p>
               <h2 id="tiers-title" class="heading-28 d-heading-40">
-                Poin terkumpul tiap battle. <br class="only-desktop" />Gelar naik sendiri.
+                Kumpulkan poin tiap sesi, <br class="only-desktop" />naikkan gelarmu.
               </h2>
             </div>
             <p class="caption-13-regular landing__muted">{{ pointsText }}</p>
           </div>
-          <ul class="landing__tiers">
-            <li v-for="(tier, index) in TIERS" :key="tier.id" class="landing__tier reveal-item" :style="{ '--i': index + 1 }">
-              <TierBadge :tier="tier.id" :size="isDesktop ? 40 : 28" />
+          <ol v-reveal class="landing__tiers">
+            <li
+              v-for="(tier, index) in TIERS"
+              :key="tier.id"
+              class="landing__tier"
+              :class="`landing__tier--${tier.id}`"
+              :style="{ '--tier-step': index }"
+            >
+              <TierBadge :tier="tier.id" :size="tierBadgeSize(tier.id)" />
               <span class="landing__tier-text">
                 <span class="body-16-semibold d-title-20" :class="{ 'landing__jawara': tier.id === 'jawara' }">{{ tier.name }}</span>
                 <span class="caption-13-regular landing__muted">{{ tier.minPoints }} poin</span>
               </span>
             </li>
-          </ul>
+          </ol>
         </div>
       </section>
 
-      <section class="landing__band" aria-labelledby="solo-title">
-        <div v-reveal class="landing__wrap landing__split landing__split--center">
-          <div class="landing__heading landing__side reveal-item">
-            <p class="label-12 landing__muted">BELAJAR MANDIRI</p>
+      <section class="landing__band landing__band--compact" aria-labelledby="solo-title">
+        <div class="landing__wrap landing__split landing__split--center">
+          <div class="landing__heading landing__side">
             <h2 id="solo-title" class="heading-28 d-heading-40">Belum ada lawan? Fokus sendiri dulu.</h2>
             <p class="body-14-regular d-body-16-regular landing__muted">
               Pilih ritme belajar, nyalakan timer, dan Check-In acak tetap jalan supaya kamu jujur ke diri sendiri.
@@ -175,16 +294,16 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
               </AppButton>
             </div>
           </div>
-          <div class="landing__rhythms">
+          <div v-reveal class="landing__rhythms">
             <div
               v-for="(technique, index) in techniques"
               :key="technique.id"
               class="landing__rhythm"
-              :style="{ '--i': index + 1 }"
+              :style="{ '--i': index }"
             >
               <div class="landing__rhythm-head">
                 <span class="body-16-semibold">{{ technique.name }}</span>
-                <span class="label-12 landing__muted">{{ technique.caption }}</span>
+                <span class="caption-12-semibold landing__muted">{{ technique.caption }}</span>
               </div>
               <div class="landing__rhythm-fill">
                 <RhythmBar :items="technique.items" highlight />
@@ -204,12 +323,12 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
       </section>
 
       <section class="landing__band landing__band--surface landing__final" aria-labelledby="final-title">
-        <div v-reveal class="landing__wrap landing__final-inner">
-          <h2 id="final-title" class="heading-28 d-heading-48 reveal-item">Siapa yang lengah duluan?</h2>
-          <p class="body-14-regular d-body-16-regular landing__muted reveal-item" style="--i: 1">
+        <div class="landing__wrap landing__final-inner">
+          <h2 id="final-title" class="heading-28 d-heading-48">Mulai satu sesi hari ini.</h2>
+          <p class="body-14-regular d-body-16-regular landing__muted">
             Buat room sekarang dan kirim tautannya ke teman sekelas.
           </p>
-          <div class="landing__final-cta reveal-item" style="--i: 2">
+          <div class="landing__final-cta">
             <AppButton :to="{ name: 'register' }">Buat room</AppButton>
           </div>
         </div>
@@ -229,12 +348,29 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
 <style scoped>
 .landing {
   --landing-gutter: var(--space-20);
-  --landing-band: 72px;
+  --landing-band: 64px;
   --landing-content: 1200px;
 
   min-height: 100dvh;
   background-color: var(--bg-base);
   color: var(--text-primary);
+}
+
+.landing__skip {
+  position: absolute;
+  top: var(--space-12);
+  left: var(--space-12);
+  z-index: var(--z-toast);
+  padding: var(--space-12) var(--space-16);
+  background-color: var(--accent-amber);
+  color: var(--text-on-accent);
+  border-radius: var(--radius-pill);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.landing__skip:focus-visible {
+  transform: translateY(0);
 }
 
 .landing__wrap {
@@ -252,20 +388,25 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   color: var(--accent-amber);
 }
 
-.landing__danger {
-  color: var(--status-danger);
-}
-
 .landing__jawara {
   color: var(--accent-jawara);
 }
 
-/* Nav */
 .landing__nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: var(--space-12);
   padding: var(--space-16) var(--landing-gutter);
+  background-color: var(--bg-base);
+}
+
+.landing__brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  border-radius: var(--radius-12);
+  text-decoration: none;
 }
 
 .landing__nav-actions {
@@ -275,31 +416,102 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
 }
 
 .landing__links {
+  position: relative;
   display: flex;
-  gap: var(--space-32);
-  margin: 0;
-  padding: 0 var(--space-20) 0 0;
+  gap: var(--space-8);
+  margin: 0 var(--space-12) 0 0;
+  padding: 0;
   list-style: none;
 }
 
+.landing__links .landing__indicator {
+  position: absolute;
+  bottom: 4px;
+  left: 0;
+  height: 2px;
+  background-color: var(--accent-amber);
+  border-radius: var(--radius-pill);
+  opacity: 0;
+}
+
+.landing__links .landing__indicator.is-visible {
+  opacity: 1;
+}
+
+.landing__links .landing__indicator.is-snap {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing__links .landing__indicator {
+    transition:
+      transform var(--motion-base) var(--ease-out),
+      width var(--motion-base) var(--ease-out),
+      opacity var(--motion-fast) var(--ease-out);
+  }
+}
+
 .landing__links a {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   min-height: var(--tap-min);
+  padding-inline: var(--space-12);
   color: var(--text-secondary);
   text-decoration: none;
   transition: color var(--motion-fast) var(--ease-out);
 }
 
-.landing__links a:hover {
+.landing__links a:hover,
+.landing__links a.is-active {
   color: var(--text-primary);
 }
 
 .landing__links a:focus-visible,
-.landing__pill:focus-visible {
+.landing__pill:focus-visible,
+.landing__menu-btn:focus-visible,
+.landing__mobile-link:focus-visible,
+.landing__brand:focus-visible {
   outline: var(--focus-ring-width) solid var(--text-primary);
   outline-offset: var(--focus-ring-offset);
   border-radius: var(--radius-pill);
+}
+
+.landing__menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-min);
+  padding-inline: var(--space-12);
+  background: transparent;
+  border: var(--line-width) solid var(--line-input);
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+}
+
+.landing__mobile-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-8) var(--landing-gutter) var(--space-16);
+  background-color: var(--bg-surface);
+  border-bottom: var(--line-width) solid var(--line-subtle);
+}
+
+.landing__mobile-link {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding-inline: var(--space-12);
+  border-radius: var(--radius-12);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+.landing__mobile-link.is-active {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
 }
 
 .landing__pill {
@@ -319,9 +531,18 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   color: var(--text-on-accent);
 }
 
+.landing__pill--primary:active {
+  background-color: var(--accent-amber-pressed);
+}
+
 .landing__pill--secondary {
-  border-color: var(--line-subtle);
+  border-color: var(--line-input);
   color: var(--text-primary);
+}
+
+.landing__pill--secondary:active,
+.landing__menu-btn:active {
+  background-color: var(--bg-pressed);
 }
 
 @media (hover: hover) {
@@ -329,17 +550,17 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
     background-color: var(--accent-amber-hover);
   }
 
-  .landing__pill--secondary:hover {
+  .landing__pill--secondary:hover,
+  .landing__menu-btn:hover {
     background-color: var(--bg-elevated);
   }
 }
 
-/* Hero */
 .landing__hero {
   display: flex;
   flex-direction: column;
   gap: var(--space-24);
-  padding-top: var(--space-32);
+  padding-top: var(--space-28);
   padding-bottom: var(--landing-band);
 }
 
@@ -372,10 +593,13 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   margin-top: var(--space-16);
 }
 
-/* Bagian */
 .landing__band {
   padding-block: var(--landing-band);
   scroll-margin-top: var(--space-16);
+}
+
+.landing__band--compact {
+  padding-block: 56px;
 }
 
 .landing__band--surface {
@@ -385,7 +609,7 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
 .landing__stack {
   display: flex;
   flex-direction: column;
-  gap: var(--space-32);
+  gap: var(--space-28);
 }
 
 .landing__heading {
@@ -397,56 +621,74 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
 .landing__split {
   display: flex;
   flex-direction: column;
-  gap: var(--space-32);
+  gap: var(--space-28);
 }
 
-/* Cara main: rel vertikal di ponsel, garis horizontal di desktop */
 .landing__steps {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   margin: 0;
   padding: 0;
   list-style: none;
+  background-color: var(--bg-base);
+  border: var(--line-width) solid var(--line-subtle);
+  border-radius: var(--radius-20);
+  overflow: hidden;
 }
 
 .landing__step {
-  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--space-8);
-  padding: 0 0 var(--space-28) var(--space-28);
+  padding: var(--space-20);
 }
 
-.landing__step::before {
-  content: '';
-  position: absolute;
-  top: var(--space-4);
-  left: 0;
-  width: var(--space-12);
-  height: var(--space-12);
+.landing__step:not(:first-child) {
+  border-top: var(--line-width) solid var(--bg-pressed);
+}
+
+.landing__step-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  margin-bottom: var(--space-4);
+}
+
+.landing__step-bar {
+  position: relative;
+  flex: 1;
+  height: 3px;
+  background-color: var(--line-subtle);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.landing__step-fill {
+  display: block;
+  height: 100%;
   background-color: var(--accent-amber);
   border-radius: var(--radius-pill);
 }
 
-.landing__step:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  top: var(--space-16);
-  bottom: 0;
-  left: 5px;
-  width: 2px;
-  background-color: var(--bg-pressed);
+.landing__ledger {
+  background-color: var(--bg-surface);
+  border: var(--line-width) solid var(--line-subtle);
+  border-radius: var(--radius-20);
+  overflow: hidden;
 }
 
-.landing__step:last-child {
-  padding-bottom: 0;
+.landing__ledger-head {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-12) var(--space-24);
+  background-color: var(--bg-elevated);
+  border-bottom: var(--line-width) solid var(--bg-pressed);
 }
 
-/* Aturan */
 .landing__rules {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -455,13 +697,33 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
 .landing__rule {
   display: flex;
   flex-direction: column-reverse;
-  gap: var(--space-4);
+  align-items: flex-start;
+  gap: var(--space-8);
   padding: var(--space-16) var(--space-20);
-  background-color: var(--bg-surface);
-  border-radius: var(--radius-16);
 }
 
-/* Gelar */
+.landing__rule:not(:first-child) {
+  border-top: var(--line-width) solid var(--bg-pressed);
+}
+
+.landing__outcome {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--space-4) var(--space-12);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.landing__outcome--danger {
+  background-color: color-mix(in srgb, var(--status-danger) 14%, transparent);
+  color: var(--status-danger);
+}
+
+.landing__outcome--draw {
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
 .landing__tiers-head {
   display: flex;
   flex-direction: column;
@@ -469,9 +731,9 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
 }
 
 .landing__tiers {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-8);
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-12);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -483,7 +745,23 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   gap: var(--space-16);
   padding: var(--space-16) var(--space-20);
   background-color: var(--bg-elevated);
+  border: var(--line-width) solid transparent;
   border-radius: var(--radius-16);
+}
+
+.landing__tier--teralihkan {
+  background-color: var(--bg-base);
+  border-color: var(--line-subtle);
+}
+
+.landing__tier--tajam {
+  border-color: color-mix(in srgb, var(--accent-amber) 40%, transparent);
+}
+
+.landing__tier--jawara {
+  background-color: color-mix(in srgb, var(--accent-jawara) 10%, var(--bg-elevated));
+  border-width: var(--line-width-strong);
+  border-color: var(--accent-jawara);
 }
 
 .landing__tier-text {
@@ -494,11 +772,14 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   gap: var(--space-8);
 }
 
-/* Belajar mandiri */
 .landing__rhythms {
   display: flex;
   flex-direction: column;
   gap: var(--space-24);
+  padding: var(--space-24);
+  background-color: var(--bg-surface);
+  border: var(--line-width) solid var(--line-subtle);
+  border-radius: var(--radius-20);
 }
 
 .landing__rhythm {
@@ -516,6 +797,7 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
 .landing__legend {
   display: flex;
   gap: var(--space-20);
+  padding-top: var(--space-4);
 }
 
 .landing__legend span {
@@ -527,7 +809,7 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
 .landing__swatch {
   width: var(--space-8);
   height: var(--space-8);
-  background-color: var(--bg-pressed);
+  background-color: var(--line-input);
   border-radius: var(--radius-pill);
 }
 
@@ -535,9 +817,8 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   background-color: var(--accent-amber);
 }
 
-/* Penutup */
 .landing__final {
-  padding-block: 80px;
+  padding-block: 72px;
 }
 
 .landing__final-inner {
@@ -574,68 +855,43 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   gap: var(--space-8);
 }
 
-/* Animasi masuk (v-reveal). Kelas .reveal hanya dipasang oleh JS, jadi tanpa JS semuanya tampil. */
-.reveal .reveal-item {
-  opacity: 0;
-  transform: translateY(var(--space-16));
-  transition:
-    opacity 480ms var(--ease-out),
-    transform 480ms var(--ease-out);
-  transition-delay: calc(var(--i, 0) * 70ms);
+@media (prefers-reduced-motion: no-preference) {
+  .landing__steps.reveal .landing__step-fill {
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 520ms var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 110ms + 80ms);
+  }
+
+  .landing__steps.reveal.is-visible .landing__step-fill {
+    transform: scaleX(1);
+  }
+
+  .landing__tiers.reveal .landing__tier {
+    transform: translateY(10px);
+    transition: transform 360ms var(--ease-out);
+    transition-delay: calc(var(--tier-step, 0) * 70ms);
+  }
+
+  .landing__tiers.reveal.is-visible .landing__tier {
+    transform: none;
+  }
+
+  .landing__rhythms.reveal .landing__rhythm-fill {
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 780ms var(--ease-out);
+    transition-delay: calc(var(--i, 0) * 140ms + 100ms);
+  }
+
+  .landing__rhythms.reveal.is-visible .landing__rhythm-fill {
+    clip-path: inset(0 0 0 0);
+  }
 }
 
-.reveal.is-visible .reveal-item {
-  opacity: 1;
-  transform: none;
-}
-
-/* Cara main: titik muncul berurutan, garis menyambung ke langkah berikutnya */
-.reveal .landing__step > * {
-  opacity: 0;
-  transition: opacity 400ms var(--ease-out);
-  transition-delay: calc(var(--i) * 220ms + 200ms);
-}
-
-.reveal .landing__step::before {
-  transform: scale(0);
-  transition: transform 260ms var(--ease-out);
-  transition-delay: calc(var(--i) * 220ms + 120ms);
-}
-
-.reveal .landing__step:not(:last-child)::after {
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform 260ms var(--ease-out);
-  transition-delay: calc(var(--i) * 220ms + 260ms);
-}
-
-.reveal.is-visible .landing__step > * {
-  opacity: 1;
-}
-
-.reveal.is-visible .landing__step::before {
-  transform: none;
-}
-
-.reveal.is-visible .landing__step:not(:last-child)::after {
-  transform: none;
-}
-
-/* Belajar mandiri: bar ritme terisi dari kiri, seperti waktu berjalan */
-.reveal .landing__rhythm-fill {
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path 900ms var(--ease-out);
-  transition-delay: calc(var(--i) * 160ms + 150ms);
-}
-
-.reveal.is-visible .landing__rhythm-fill {
-  clip-path: inset(0 0 0 0);
-}
-
-/* Tablet: isi tetap satu kolom, tombol tidak lagi selebar layar */
 @media (min-width: 640px) {
   .landing {
-    --landing-gutter: var(--space-40);
+    --landing-gutter: var(--space-32);
+    --landing-band: 76px;
   }
 
   .landing__cta,
@@ -646,14 +902,44 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   .landing__visual {
     max-width: 560px;
   }
+
+  .landing__steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .landing__step:nth-child(2) {
+    border-top: none;
+  }
+
+  .landing__step:nth-child(even) {
+    border-left: var(--line-width) solid var(--bg-pressed);
+  }
+
+  .landing__ledger-head {
+    display: flex;
+  }
+
+  .landing__rule {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .landing__tiers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .landing__tier--jawara {
+    grid-column: 1 / -1;
+    padding: var(--space-20) var(--space-24);
+  }
 }
 
-/* Desktop: L01 */
 @media (min-width: 1024px) {
   .landing {
     /* 120 px di 1440 seperti Figma, menyempit di laptop kecil supaya mockup tidak ikut mengecil */
     --landing-gutter: clamp(var(--space-40), 8.3vw, 120px);
-    --landing-band: 120px;
+    --landing-band: 96px;
   }
 
   /* 40 px di 1440 seperti L01, lalu ikut menengah di layar lebih lebar supaya sejajar dengan isi */
@@ -662,17 +948,29 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
     padding-inline: max(var(--space-40), calc((100% - 1360px) / 2));
   }
 
+  /* Menempel hanya di desktop, tempat indikator tab terlihat; di ponsel tidak memakan layar */
   .landing__nav {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-menu);
     height: var(--header-height-d);
   }
 
-  /* Rasio kolom 480 : 664 dari L01, dipakai di semua lebar desktop */
+  .landing__band {
+    scroll-margin-top: calc(var(--header-height-d) + var(--space-8));
+  }
+
+  .landing__band--compact {
+    padding-block: 80px;
+  }
+
   .landing__hero {
     display: grid;
     grid-template-columns: minmax(0, 480fr) minmax(0, 664fr);
     align-items: center;
-    gap: var(--space-56);
-    padding-top: var(--space-64);
+    gap: clamp(var(--space-32), 4.5vw, var(--space-56));
+    padding-top: var(--space-48);
+    padding-bottom: 88px;
   }
 
   .landing__hero-text {
@@ -698,7 +996,7 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   }
 
   .landing__stack {
-    gap: var(--space-56);
+    gap: var(--space-40);
   }
 
   .landing__heading {
@@ -706,57 +1004,30 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   }
 
   .landing__split {
-    flex-direction: row;
-    align-items: flex-start;
-    gap: 80px;
+    display: grid;
+    grid-template-columns: minmax(280px, 38%) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(var(--space-32), 5vw, 72px);
   }
 
   .landing__split--center {
     align-items: center;
   }
 
-  .landing__side {
-    flex: 0 0 440px;
-  }
-
-  .landing__split > :last-child {
-    flex: 1;
-  }
-
   .landing__steps {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--space-32);
-    padding-top: var(--space-48);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .landing__step {
-    gap: var(--space-12);
-    padding: 0;
+    padding: var(--space-28) var(--space-24);
   }
 
-  .landing__step::before {
-    top: calc(-1 * var(--space-48));
-  }
-
-  .landing__step:not(:last-child)::after {
-    transform-origin: left;
-    top: calc(-1 * var(--space-48) + 5px);
-    right: calc(-1 * var(--space-32));
-    bottom: auto;
-    left: var(--space-12);
-    width: auto;
-    height: 2px;
-  }
-
-  .reveal .landing__step:not(:last-child)::after {
-    transform: scaleX(0);
+  .landing__step:not(:first-child) {
+    border-top: none;
+    border-left: var(--line-width) solid var(--bg-pressed);
   }
 
   .landing__rule {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
     padding: var(--space-20) var(--space-24);
   }
 
@@ -767,20 +1038,28 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   }
 
   .landing__tiers {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.18fr);
+    align-items: end;
     gap: var(--space-16);
   }
 
   .landing__tier {
     flex-direction: column;
     align-items: flex-start;
+    justify-content: space-between;
     gap: var(--space-20);
-    padding: var(--space-28) var(--space-24);
+    min-height: calc(156px + var(--tier-step, 0) * 18px);
+    padding: var(--space-24);
     border-radius: var(--radius-20);
   }
 
+  .landing__tier--jawara {
+    grid-column: auto;
+    padding: var(--space-28) var(--space-24);
+  }
+
   .landing__tier-text {
+    flex: 0 0 auto;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-4);
@@ -791,11 +1070,12 @@ const techniques = SOLO_RULES.techniques.map((technique) => ({
   }
 
   .landing__rhythms {
-    gap: var(--space-32);
+    gap: var(--space-28);
+    padding: var(--space-32);
   }
 
   .landing__final {
-    padding-block: 140px;
+    padding-block: 88px;
   }
 
   .landing__final-inner {

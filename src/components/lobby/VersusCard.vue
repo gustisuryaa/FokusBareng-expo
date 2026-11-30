@@ -20,26 +20,26 @@ const initial = (name) => name?.trim().charAt(0).toUpperCase() || '?'
     <div class="versus-card__player">
       <span class="versus-card__avatar avatar-m d-avatar-l" :class="{ 'versus-card__avatar--self': selfIsHost }" aria-hidden="true">{{ initial(hostName) }}</span>
       <span class="body-16-bold d-heading-24">{{ hostName }}</span>
-      <span class="label-12 versus-card__status" :class="hostOnline ? 'is-online' : 'is-offline'">
+      <span class="caption-12-semibold versus-card__status" :class="hostOnline ? 'is-online' : 'is-offline'">
         <span class="versus-card__dot" aria-hidden="true" />
-        HOST · {{ hostOnline ? 'ONLINE' : 'TERPUTUS' }}
+        Host · {{ hostOnline ? 'online' : 'terputus' }}
       </span>
     </div>
 
-    <span class="label-vs-s d-label-vs-l versus-card__vs" aria-hidden="true">VS</span>
+    <span class="body-14-semibold d-heading-24 versus-card__vs" aria-hidden="true">VS</span>
 
     <div class="versus-card__player">
       <template v-if="guestName !== null">
         <span class="versus-card__avatar avatar-m d-avatar-l" :class="{ 'versus-card__avatar--self': !selfIsHost }" aria-hidden="true">{{ initial(guestName) }}</span>
         <span class="body-16-bold d-heading-24">{{ guestName }}</span>
-        <span class="label-12 versus-card__status" :class="guestOnline ? 'is-online' : 'is-offline'">
-          {{ guestOnline ? 'ONLINE' : 'TERPUTUS' }}
+        <span class="caption-12-semibold versus-card__status" :class="guestOnline ? 'is-online' : 'is-offline'">
+          {{ guestOnline ? 'Online' : 'Terputus' }}
         </span>
       </template>
       <template v-else>
         <span class="versus-card__avatar versus-card__avatar--empty" aria-hidden="true"><AppIcon name="user" /></span>
         <span class="body-16-bold d-heading-24 versus-card__muted">Menunggu</span>
-        <span class="label-12 versus-card__muted">BELUM MASUK</span>
+        <span class="caption-12-semibold versus-card__muted">Belum masuk</span>
       </template>
     </div>
   </div>

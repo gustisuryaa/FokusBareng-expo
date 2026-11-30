@@ -34,7 +34,7 @@ async function share() {
 
 <template>
   <div class="invite-link">
-    <span class="label-14-regular invite-link__url">{{ displayUrl }}</span>
+    <span class="body-14-regular invite-link__url">{{ displayUrl }}</span>
     <button v-if="copyable && canShare" type="button" class="invite-link__icon only-mobile" aria-label="Bagikan tautan" @click="share">
       <AppIcon name="share" />
     </button>

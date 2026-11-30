@@ -50,17 +50,25 @@ export const DEMO_RULES = Object.freeze({
 })
 
 // Belajar Mandiri (M10 sampai M13, D07, D08). [USULAN] semua angka di blok ini.
-// Desain Figma: tanpa poin dan gelar. Kalau kelompok memutuskan mandiri berpoin, ubah awardsPoints di sini.
+// Poin: 1 poin per minutesPerPoint menit fokus, dibulatkan ke bawah, hanya bila Check-In aktif (diputuskan 30 Nov 2026).
+const SOLO_TECHNIQUES = Object.freeze([
+  Object.freeze({ id: 'pomodoro', name: 'Pomodoro', focusMin: 25, breakMin: 5, rounds: 4 }),
+  Object.freeze({ id: 'long', name: 'Fokus panjang', focusMin: 50, breakMin: 10, rounds: 2 }),
+  // Satu blok: durasi fokus dipilih dari blockOptionsMin
+  Object.freeze({ id: 'block', name: 'Satu blok', focusMin: null, breakMin: 0, rounds: 1 }),
+])
+const SOLO_BLOCK_OPTIONS_MIN = Object.freeze([15, 25, 45, 60])
+
 export const SOLO_RULES = Object.freeze({
-  awardsPoints: false,
-  techniques: Object.freeze([
-    Object.freeze({ id: 'pomodoro', name: 'Pomodoro', focusMin: 25, breakMin: 5, rounds: 4 }),
-    Object.freeze({ id: 'long', name: 'Fokus panjang', focusMin: 50, breakMin: 10, rounds: 2 }),
-    // Satu blok: durasi fokus dipilih dari blockOptionsMin
-    Object.freeze({ id: 'block', name: 'Satu blok', focusMin: null, breakMin: 0, rounds: 1 }),
-  ]),
+  awardsPoints: true,
+  minutesPerPoint: 5,
+  // Batas menit fokus satu sesi untuk server: rencana terpanjang (Pomodoro dan Fokus panjang, 100 menit)
+  maxFocusMin: Math.max(
+    ...SOLO_TECHNIQUES.map((technique) => (technique.focusMin ?? Math.max(...SOLO_BLOCK_OPTIONS_MIN)) * technique.rounds),
+  ),
+  techniques: SOLO_TECHNIQUES,
   defaultTechniqueId: 'pomodoro',
-  blockOptionsMin: [15, 25, 45, 60],
+  blockOptionsMin: SOLO_BLOCK_OPTIONS_MIN,
   defaultBlockMin: 25,
   checkInDefault: true,
   // Jendela jawab dan jarak Check-In sama dengan Arena

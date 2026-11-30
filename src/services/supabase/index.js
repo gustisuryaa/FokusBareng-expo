@@ -74,8 +74,9 @@ export function onAuthChange(callback) {
 export async function getProfile(uid) {
   const name = await rpc('nama_pengguna', { p_uid: uid })
   // Riwayat hanya bisa dibaca pemiliknya; untuk lawan cukup nama
-  const history = uid === (await currentUid()) ? await rpc('riwayat_saya') : {}
-  return { name, ...summarizeHistory(history) }
+  const isSelf = uid === (await currentUid())
+  const [history, solo] = isSelf ? await Promise.all([rpc('riwayat_saya'), rpc('daftar_sesi_mandiri')]) : [{}, {}]
+  return { name, ...summarizeHistory(history, solo) }
 }
 
 // Room
@@ -154,6 +155,7 @@ export async function saveSoloSession(entry) {
     p_mulai: entry.startedAt,
     p_selesai: entry.endedAt,
     p_penuh: entry.completed,
+    p_check_in: entry.checkIn,
   })
 }
 

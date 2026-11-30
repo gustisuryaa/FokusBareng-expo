@@ -104,8 +104,8 @@ defineProps({
   content: '';
   position: absolute;
   inset-inline: 0;
-  height: var(--space-4);
-  background-color: var(--bg-pressed);
+  height: 2px;
+  background-color: var(--line-input);
   border-radius: var(--radius-pill);
 }
 
@@ -113,7 +113,7 @@ defineProps({
   position: relative;
   width: var(--space-12);
   height: var(--space-12);
-  background-color: var(--line-subtle);
+  background-color: var(--line-input);
   border-radius: var(--radius-pill);
 }
 

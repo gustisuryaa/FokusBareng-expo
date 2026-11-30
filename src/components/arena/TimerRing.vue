@@ -7,7 +7,7 @@ const props = defineProps({
   remainingMs: { type: Number, required: true },
   totalMs: { type: Number, required: true },
   // Belajar Mandiri memakai "FOKUS" (amber) dan "ISTIRAHAT" (hijau), M12 dan M13
-  label: { type: String, default: 'SISA WAKTU' },
+  label: { type: String, default: 'Sisa waktu' },
   tone: { type: String, default: 'neutral', validator: (value) => ['neutral', 'focus', 'break'].includes(value) },
 })
 
@@ -36,7 +36,7 @@ const clock = computed(() => {
       />
     </svg>
     <div class="timer-ring__center">
-      <span class="label-12 timer-ring__label">{{ label }}</span>
+      <span class="caption-12-semibold timer-ring__label">{{ label }}</span>
       <!-- Pembaca layar mendapat sisa waktu lewat role="timer" tanpa diumumkan tiap detik -->
       <span class="angka-timer-m d-angka-timer-l" role="timer" aria-live="off">{{ clock }}</span>
       <span class="body-14-regular d-body-16-regular timer-ring__muted"><slot /></span>

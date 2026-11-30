@@ -126,7 +126,7 @@ function toggleMode() {
 
 <template>
   <div class="dev-panel" :class="{ 'dev-panel--open': open }">
-    <button type="button" class="dev-panel__toggle label-12" :aria-expanded="open" @click="open = !open">
+    <button type="button" class="dev-panel__toggle caption-12-semibold" :aria-expanded="open" @click="open = !open">
       DEV · LAWAN
     </button>
 

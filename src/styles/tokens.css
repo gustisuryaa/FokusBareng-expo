@@ -23,6 +23,8 @@
   --text-primary: #f5f5f4;
   --text-secondary: #a1a1a6;
   --text-disabled: #5c5c63;
+  /* Lencana gelar yang belum tercapai */
+  --tier-locked-opacity: 0.4;
   --text-on-accent: #0b0b0c;
 
   /* Aksen */
@@ -40,6 +42,12 @@
 
   /* Overlay */
   --overlay-scrim: rgb(0 0 0 / 0.64);
+  --device-bezel: #000;
+  --device-phone-rim: #4a4a4f;
+  --device-phone-rim-inner: #26262a;
+  --device-phone-button: #3a3a3e;
+  --device-tablet-rim: #8e8e93;
+  --device-tablet-rim-inner: #2c2c2e;
 
   /*
     Spacing skala 4. Figma Redesign v2 kadang memakai nilai setengah langkah
@@ -74,7 +82,6 @@
 
   /* Font */
   --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   /* Ukuran */
   --tap-min: 44px;

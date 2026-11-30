@@ -14,7 +14,7 @@ import SheetDialog from '@/components/ui/SheetDialog.vue'
 import { useIsDesktop } from '@/composables/useMediaQuery'
 import { useTierProgress } from '@/composables/useTierProgress'
 import { showToast } from '@/composables/useToast'
-import { NORMAL_RULES, resolveMode } from '@/config/gameRules'
+import { NORMAL_RULES, SOLO_RULES, resolveMode } from '@/config/gameRules'
 import { createRoom, getProfile, signOut } from '@/services'
 import { authStore } from '@/stores/authStore'
 
@@ -23,13 +23,14 @@ const router = useRouter()
 const isDesktop = useIsDesktop()
 
 const profile = ref(null)
+const loading = ref(true)
 const loadError = ref(false)
 const creating = ref(false)
 const ladderOpen = ref(false)
 
 const tier = useTierProgress(computed(() => profile.value?.points ?? 0))
 const { points: POINTS } = NORMAL_RULES
-const pointsRule = `Menang +${POINTS.win} · Seri +${POINTS.draw} · Kalah +${POINTS.lose}`
+const pointsRule = `Menang +${POINTS.win} · Seri +${POINTS.draw} · Kalah +${POINTS.lose} · Mandiri +1 / ${SOLO_RULES.minutesPerPoint} mnt`
 
 const lastMatchText = computed(() => {
   const last = profile.value?.lastMatch
@@ -39,16 +40,27 @@ const lastMatchText = computed(() => {
   return `Terakhir: seri dengan ${last.opponentName}.`
 })
 
-const nextTierText = computed(() =>
-  tier.value.next ? `${tier.value.remaining} poin lagi menuju` : 'Gelar tertinggi sudah kamu raih',
-)
+const nextTierText = computed(() => {
+  if (loading.value && !profile.value) return 'Memuat profil…'
+  if (loadError.value && !profile.value) return 'Data poin belum tersedia'
+  return tier.value.next ? `${tier.value.remaining} poin lagi menuju` : 'Gelar tertinggi sudah kamu raih'
+})
+
+function statValue(value, suffix = '') {
+  if (loading.value && !profile.value) return '…'
+  if (loadError.value && !profile.value) return '–'
+  return `${value ?? 0}${suffix}`
+}
 
 async function loadProfile() {
+  loading.value = true
   loadError.value = false
   try {
     profile.value = await getProfile(authStore.user.uid)
   } catch {
     loadError.value = true
+  } finally {
+    loading.value = false
   }
 }
 
@@ -79,7 +91,7 @@ onMounted(loadProfile)
     <header class="dashboard__header">
       <BrandLogo class="heading-24 only-desktop" />
       <div class="dashboard__header-actions">
-        <p class="caption-12-semibold dashboard__points-chip only-desktop">{{ tier.points }} poin</p>
+        <p class="caption-12-semibold dashboard__points-chip only-desktop">{{ statValue(tier.points, ' poin') }}</p>
         <ProfileMenu :name="authStore.user?.name ?? ''" :email="authStore.user?.email" @sign-out="handleSignOut" />
       </div>
     </header>
@@ -89,7 +101,8 @@ onMounted(loadProfile)
       <button type="button" class="dashboard__retry body-14-semibold" @click="loadProfile">Coba lagi</button>
     </p>
 
-    <main class="dashboard__body" :aria-busy="!profile">
+    <main class="dashboard__body" :aria-busy="loading">
+      <h1 v-if="!isDesktop" class="visually-hidden">Dasbor FokusBareng</h1>
       <!-- Panel gelar. Di ponsel, mengetuknya membuka sheet Tangga gelar. -->
       <section class="dashboard__tier" aria-labelledby="tier-title">
         <component
@@ -99,17 +112,17 @@ onMounted(loadProfile)
           :aria-haspopup="isDesktop ? undefined : 'dialog'"
           @click="!isDesktop && (ladderOpen = true)"
         >
-          <TierRing :progress="tier.progress">
-            <span class="angka-hero-s d-angka-hero-m">{{ tier.points }}</span>
-            <span class="label-12 dashboard__muted">POIN</span>
+          <TierRing :progress="profile ? tier.progress : 0">
+            <span class="angka-hero-s d-angka-hero-m">{{ statValue(tier.points) }}</span>
+            <span class="caption-12-semibold dashboard__muted">Poin</span>
           </TierRing>
           <span id="tier-title" class="dashboard__tier-name">
             <TierBadge :tier="tier.current.id" :size="isDesktop ? 32 : 24" />
-            <span class="heading-28 d-heading-40">{{ tier.current.name }}</span>
+            <span class="heading-28 d-heading-40">{{ profile ? tier.current.name : '–' }}</span>
           </span>
           <span class="dashboard__next body-14-regular d-body-16-regular">
             <span class="dashboard__muted dashboard__nowrap">{{ nextTierText }}</span>
-            <span v-if="tier.next" class="dashboard__next-tier">
+            <span v-if="profile && tier.next" class="dashboard__next-tier">
               <TierBadge :tier="tier.next.id" :size="isDesktop ? 22 : 20" />
               <span class="body-14-semibold d-body-16-semibold dashboard__accent">{{ tier.next.name }}</span>
             </span>
@@ -120,7 +133,6 @@ onMounted(loadProfile)
 
       <div class="dashboard__side">
         <div class="dashboard__intro only-desktop">
-          <p class="label-12 dashboard__muted">DASBOR</p>
           <h1 class="heading-48">Siap adu fokus?</h1>
           <p class="body-16-regular dashboard__muted">Buat room, kirim tautan ke teman, lalu fokus bareng sampai timer habis.</p>
           <div class="dashboard__desktop-actions">
@@ -136,34 +148,34 @@ onMounted(loadProfile)
         </div>
 
         <section class="dashboard__record" aria-label="Rekor">
-          <p class="label-12 dashboard__muted only-desktop">REKOR</p>
+          <p class="caption-12-semibold dashboard__muted only-desktop">Rekor</p>
           <dl class="dashboard__stats">
             <div class="dashboard__stat">
               <dt class="caption-13-regular d-body-14-regular dashboard__stat-label"><span class="dot dot--win" />Menang</dt>
-              <dd class="angka-stat">{{ profile?.wins ?? 0 }}</dd>
+              <dd class="angka-stat">{{ statValue(profile?.wins) }}</dd>
             </div>
             <div class="dashboard__stat">
               <dt class="caption-13-regular d-body-14-regular dashboard__stat-label"><span class="dot dot--loss" />Kalah</dt>
-              <dd class="angka-stat">{{ profile?.losses ?? 0 }}</dd>
+              <dd class="angka-stat">{{ statValue(profile?.losses) }}</dd>
             </div>
             <div class="dashboard__stat">
               <dt class="caption-13-regular d-body-14-regular dashboard__stat-label"><span class="dot dot--draw" />Seri</dt>
-              <dd class="angka-stat">{{ profile?.draws ?? 0 }}</dd>
+              <dd class="angka-stat">{{ statValue(profile?.draws) }}</dd>
             </div>
             <div class="dashboard__stat dashboard__stat--focus only-desktop">
               <dt class="body-14-regular dashboard__stat-label"><span class="dot dot--focus" />Waktu fokus</dt>
-              <dd class="angka-stat">{{ profile?.totalFocusMin ?? 0 }} mnt</dd>
+              <dd class="angka-stat">{{ statValue(profile?.totalFocusMin, ' mnt') }}</dd>
             </div>
           </dl>
           <div class="dashboard__focus only-mobile">
             <span class="body-14-regular dashboard__muted">Total waktu fokus</span>
-            <span class="body-16-semibold">{{ profile?.totalFocusMin ?? 0 }} mnt</span>
+            <span class="body-16-semibold">{{ statValue(profile?.totalFocusMin, ' mnt') }}</span>
           </div>
         </section>
 
         <section class="dashboard__ladder only-desktop" aria-labelledby="ladder-title">
           <div class="dashboard__ladder-head">
-            <h2 id="ladder-title" class="label-12">TANGGA GELAR</h2>
+            <h2 id="ladder-title" class="caption-12-semibold">Tangga gelar</h2>
             <p class="caption-13-regular">{{ pointsRule }}</p>
           </div>
           <TierLadder variant="track" :current-id="tier.current.id" :reached-ids="tier.reachedIds" />
@@ -182,7 +194,7 @@ onMounted(loadProfile)
 
     <SheetDialog :open="ladderOpen && !isDesktop" labelledby="ladder-sheet-title" @close="ladderOpen = false">
       <div class="ladder-sheet">
-        <p class="label-12 dashboard__muted">TANGGA GELAR</p>
+        <p class="caption-12-semibold dashboard__muted">Tangga gelar</p>
         <h2 id="ladder-sheet-title" class="heading-24">
           {{ tier.next ? `${tier.remaining} poin lagi menuju ${tier.next.name}` : 'Gelar tertinggi sudah kamu raih' }}
         </h2>
@@ -238,9 +250,13 @@ onMounted(loadProfile)
   min-height: var(--tap-min);
   padding: 0 var(--space-12);
   background: transparent;
-  border: var(--line-width) solid var(--line-subtle);
+  border: var(--line-width) solid var(--line-input);
   border-radius: var(--radius-pill);
   color: var(--text-primary);
+}
+
+.dashboard__retry:active {
+  background-color: var(--bg-pressed);
 }
 
 .dashboard__body {
@@ -380,8 +396,7 @@ onMounted(loadProfile)
 @media (min-width: 1024px) {
   .dashboard {
     max-width: none;
-    height: 100dvh;
-    min-height: 0;
+    min-height: 100dvh;
     padding: 0;
   }
 

@@ -14,6 +14,7 @@ import {
   SEGMENT,
   answerCheckIn,
   buildSoloEntry,
+  calcSoloPoints,
   formatDuration,
   getActiveCheckIn,
   getCheckInWindows,
@@ -22,6 +23,7 @@ import {
   getTechnique,
   skipBreak,
 } from '@/domain/solo'
+import { SOLO_RULES } from '@/config/gameRules'
 import { saveSoloSession } from '@/services'
 import { setSoloSession, soloStore } from '@/stores/soloStore'
 
@@ -42,12 +44,12 @@ const hasBreaks = computed(() => session.value?.segments.some((item) => item.kin
 const statusText = computed(() => {
   if (!position.value || position.value.done) return ''
   const { number, count } = position.value
-  return isBreak.value ? `ISTIRAHAT ${number} DARI ${count}` : `PUTARAN ${number} DARI ${count}`
+  return isBreak.value ? `Istirahat ${number} dari ${count}` : `Putaran ${number} dari ${count}`
 })
 
 const helperText = computed(() => {
   if (isBreak.value) return `Berdiri sebentar. Putaran ${position.value.number + 1} mulai otomatis.`
-  return session.value?.checkIn ? 'Check-In acak aktif. Tetap di tab ini.' : 'Check-In acak mati. Selesaikan putaran ini.'
+  return session.value?.checkIn ? 'Check-In acak aktif. Tetap di tab ini.' : 'Check-In acak mati. Sesi ini tidak berpoin.'
 })
 
 const rhythmItems = computed(() =>
@@ -63,8 +65,6 @@ const marker = computed(() => {
   return (Math.min(now.value, position.value.endAt) - startedAt) / (position.value.endAt - startedAt)
 })
 
-// Check-In
-
 const active = computed(() => (session.value && !ended.value ? getActiveCheckIn(session.value, now.value) : null))
 // Nomor Check-In sepanjang sesi, mulai dari 1
 const checkInNumber = computed(() => {
@@ -77,8 +77,6 @@ function handleAnswer() {
   if (!active.value) return
   update(answerCheckIn(session.value, active.value.key))
 }
-
-// Mengubah dan mengakhiri sesi
 
 function update(next) {
   session.value = next
@@ -99,7 +97,8 @@ async function endSession(endedAt, completed, { notify = true } = {}) {
   if (entry.focusMin < 1) return
   try {
     await saveSoloSession(entry)
-    if (notify) showToast('Sesi tersimpan')
+    const points = calcSoloPoints(entry.focusMin, entry.checkIn)
+    if (notify) showToast(points > 0 ? `Sesi tersimpan, +${points} poin` : 'Sesi tersimpan')
   } catch {
     showToast('Sesi gagal disimpan.')
   }
@@ -168,20 +167,20 @@ onBeforeUnmount(() => {
   <div v-if="session && segment" class="session">
     <header class="session__app-header only-desktop">
       <BrandLogo class="heading-24" />
-      <p class="label-12 session__chip">BELAJAR MANDIRI · TANPA POIN</p>
+      <p class="caption-12-semibold session__chip">Belajar mandiri · 1 poin per {{ SOLO_RULES.minutesPerPoint }} mnt</p>
     </header>
 
     <main class="session__body">
       <div class="session__chips">
-        <p class="label-12 session__chip">{{ technique.name.toUpperCase() }}</p>
-        <p class="label-12 session__chip" :class="{ 'session__chip--break': isBreak }">{{ statusText }}</p>
+        <p class="caption-12-semibold session__chip">{{ technique.name }}</p>
+        <p class="caption-12-semibold session__chip" :class="{ 'session__chip--break': isBreak }">{{ statusText }}</p>
       </div>
 
       <div class="session__center">
         <TimerRing
           :remaining-ms="position.done ? 0 : position.remainingMs"
           :total-ms="segment.ms"
-          :label="isBreak ? 'ISTIRAHAT' : 'FOKUS'"
+          :label="isBreak ? 'Istirahat' : 'Fokus'"
           :tone="isBreak ? 'break' : 'focus'"
         >
           dari {{ segment.ms / 60000 }} menit
@@ -192,7 +191,7 @@ onBeforeUnmount(() => {
       <div class="session__bottom">
         <section class="session__rhythm" aria-labelledby="rhythm-title">
           <div class="session__rhythm-head">
-            <h2 id="rhythm-title" class="label-12">RITME SESI</h2>
+            <h2 id="rhythm-title" class="caption-12-semibold">Ritme sesi</h2>
             <p class="caption-13-regular">Sisa {{ formatDuration(position.done ? 0 : position.sessionRemainingMs) }}</p>
           </div>
           <RhythmBar :items="rhythmItems" :marker="marker" />
@@ -264,9 +263,6 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   min-height: var(--tap-min);
-  padding: 0 var(--space-16);
-  background-color: var(--bg-surface);
-  border-radius: var(--radius-pill);
   color: var(--text-primary);
 }
 

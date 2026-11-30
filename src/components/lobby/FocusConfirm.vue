@@ -23,7 +23,7 @@ defineEmits(['confirm', 'cancel'])
     @close="$emit('cancel')"
   >
     <div class="focus-confirm">
-      <p class="label-12 focus-confirm__label">KONFIRMASI KEFOKUSAN</p>
+      <p class="caption-12-semibold focus-confirm__label">Konfirmasi kefokusan</p>
       <h2 id="focus-confirm-title" class="heading-28">Siap fokus {{ durationMin }} menit?</h2>
       <ul id="focus-confirm-rules" class="focus-confirm__rules body-16-semibold">
         <li>Tetap di tab ini sampai timer habis.</li>

@@ -27,7 +27,7 @@ defineEmits(['answer', 'see-result'])
     :dismissible="false"
   >
     <div class="checkin">
-      <p class="label-12 checkin__label">CHECK-IN</p>
+      <p class="caption-12-semibold checkin__label">Check-In</p>
       <h2 id="checkin-title" class="heading-28 d-heading-40">{{ mode === 'ask' ? 'Masih fokus?' : 'Waktu habis' }}</h2>
       <p
         class="angka-hero-m checkin__count"

@@ -104,13 +104,21 @@ const demo = await as(A, 'buat_room', [null, 'demo'])
 const demoRoom = await as(A, 'ambil_room', [demo])
 assert.equal(demoRoom.meta.durationMin, 3); assert.equal(demoRoom.meta.mode, 'demo'); ok('room demo 3 menit')
 
-// Sesi mandiri
+// Sesi mandiri: 1 poin per 5 menit fokus bila Check-In aktif
 const now = Number(await as(A, 'waktu_server'))
-await as(A, 'simpan_sesi_mandiri', ['pomodoro', 25, now - 30 * 60000, now, false])
-await expectHint(as(A, 'simpan_sesi_mandiri', ['block', 25, now - 10 * 60000, now, false]), 'invalid-argument')
-const sesi = await as(A, 'daftar_sesi_mandiri')
-assert.equal(Object.values(sesi)[0].technique, 'pomodoro')
-assert.deepEqual(await as(B, 'daftar_sesi_mandiri'), {}); ok('sesi mandiri milik sendiri')
+await q("update pengguna set dibuat_pada = now() - interval '5 hours' where uid = $1", [A])
+const MIN = 60000
+await as(A, 'simpan_sesi_mandiri', ['pomodoro', 27, now - 30 * MIN, now, false, true])
+await as(A, 'simpan_sesi_mandiri', ['block', 20, now - 60 * MIN, now - 40 * MIN, true, false])
+await expectHint(as(A, 'simpan_sesi_mandiri', ['block', 25, now - 10 * MIN, now, false, true]), 'invalid-argument')
+await expectHint(as(A, 'simpan_sesi_mandiri', ['block', 10, now - 25 * MIN, now - 15 * MIN, true, true]), 'invalid-argument') // tumpang tindih
+await expectHint(as(A, 'simpan_sesi_mandiri', ['long', 101, now - 4 * 60 * MIN, now - 2 * 60 * MIN, true, true]), 'invalid-argument') // lebih dari batas
+await expectHint(as(A, 'simpan_sesi_mandiri', ['block', 20, now - 8 * 60 * MIN, now - 7 * 60 * MIN, true, true]), 'invalid-argument') // sebelum akun dibuat
+const sesi = Object.values(await as(A, 'daftar_sesi_mandiri'))
+assert.equal(sesi.length, 2)
+assert.deepEqual(sesi.map((item) => item.points).sort(), [0, 5]) // 27 menit = 5 poin, tanpa Check-In = 0
+assert.equal(sesi.find((item) => item.checkIn).technique, 'pomodoro')
+assert.deepEqual(await as(B, 'daftar_sesi_mandiri'), {}); ok('sesi mandiri milik sendiri, poin dari server')
 
 // Akses langsung ke tabel ditolak
 await db.query('begin'); await db.query('set local role authenticated')

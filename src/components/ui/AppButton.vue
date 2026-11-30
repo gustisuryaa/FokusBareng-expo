@@ -92,13 +92,13 @@ const isLink = computed(() => props.to !== null && !props.disabled)
 
 .app-button--secondary {
   background-color: var(--bg-surface);
-  border-color: var(--line-subtle);
+  border-color: var(--line-input);
   color: var(--text-primary);
 }
 
 .app-button--secondary:active {
   background-color: var(--bg-pressed);
-  border-color: var(--line-input);
+  border-color: var(--text-secondary);
 }
 
 .app-button--danger {
@@ -117,7 +117,7 @@ const isLink = computed(() => props.to !== null && !props.disabled)
 
   .app-button--secondary:not(:disabled):hover {
     background-color: var(--bg-elevated);
-    border-color: var(--line-input);
+    border-color: var(--text-secondary);
   }
 
   .app-button--secondary:not(:disabled):active {

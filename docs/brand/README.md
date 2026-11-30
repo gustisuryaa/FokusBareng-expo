@@ -1,8 +1,8 @@
-# Logo FokusBareng — "Siapa Lengah"
+# Logo FokusBareng — "Cincin Fokus Berpasangan"
 
-Dua layar ponsel yang saling condong. Layar kiri (amber) masih melek dan melirik lawan,
-layar kanan (abu) terpejam. Yang lengah kalah. Di wordmark, huruf **o** jadi mata amber
-yang melirik ke depan.
+Dua busur konsentris saling mengunci (amber `#F5B700` dan putih hangat `#F5F5F4`) mengelilingi satu titik inti fokus di tengah, melambangkan timer Pomodoro dan dua pengguna yang belajar bersama dalam satu ritme. Wordmark memakai **Plus Jakarta Sans**.
+
+Aset desain baru tersimpan lengkap di `src/assets/brand/redesign/` (SVG dan PNG transparan) dan sudah dipasang di `src/components/ui/BrandLogo.vue` serta `public/`.
 
 ## Isi folder
 | File | Pakai untuk |

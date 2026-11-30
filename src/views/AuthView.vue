@@ -112,12 +112,14 @@ const submitLabel = computed(() => {
 <template>
   <div class="auth">
     <!-- Panel identitas, hanya desktop (D04 · D05 · D16) -->
-    <aside class="auth__identity only-desktop" aria-hidden="true">
-      <BrandLogo class="heading-24" />
-      <div class="auth__identity-hero">
+    <aside class="auth__identity only-desktop">
+      <RouterLink :to="{ name: 'landing' }" class="auth__brand" aria-label="Kembali ke beranda FokusBareng">
+        <BrandLogo class="heading-24" />
+      </RouterLink>
+      <div class="auth__identity-hero" aria-hidden="true">
         <div class="versus versus--large">
           <span class="versus__self avatar-m">A</span>
-          <span class="label-vs-l versus__vs">VS</span>
+          <span class="heading-24 versus__vs">VS</span>
           <span class="versus__other"><AppIcon name="user" :size="37" /></span>
         </div>
         <p class="display-56">Adu fokus 1 lawan 1.<br />Yang lengah kalah.</p>
@@ -137,12 +139,14 @@ const submitLabel = computed(() => {
 
     <main class="auth__main">
       <form class="auth__form" novalidate @submit.prevent="submit">
-        <BrandLogo class="title-20 only-mobile" />
+        <RouterLink :to="{ name: 'landing' }" class="auth__brand only-mobile" aria-label="Kembali ke beranda FokusBareng">
+          <BrandLogo class="title-20" />
+        </RouterLink>
 
         <InviteBanner v-if="inviteRoomId" :room-id="inviteRoomId" class="auth__banner" />
         <div v-else class="versus only-mobile" aria-hidden="true">
           <span class="versus__self avatar-s">A</span>
-          <span class="label-vs-s versus__vs">VS</span>
+          <span class="body-14-semibold versus__vs">VS</span>
           <span class="versus__other"><AppIcon name="user" :size="20" /></span>
         </div>
 
@@ -182,7 +186,7 @@ const submitLabel = computed(() => {
             ref="nameField"
             v-model="form.name"
             label="Nama tampilan"
-            placeholder="Contoh: Gusti"
+            placeholder="Nama tampilan kamu"
             hint="Nama ini yang dilihat lawan di room."
             autocomplete="nickname"
             :maxlength="NAME_MAX_LENGTH"
@@ -194,7 +198,7 @@ const submitLabel = computed(() => {
             v-model="form.email"
             label="Email"
             type="email"
-            placeholder="kamu@email.com"
+            placeholder="nama@students.uii.ac.id"
             autocomplete="email"
             inputmode="email"
             :error="errors.email"
@@ -237,6 +241,15 @@ const submitLabel = computed(() => {
   display: flex;
   justify-content: center;
   min-height: 100dvh;
+}
+
+.auth__brand {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: var(--tap-min);
+  border-radius: var(--radius-12);
+  text-decoration: none;
 }
 
 .auth__form {
@@ -360,7 +373,7 @@ const submitLabel = computed(() => {
     display: grid;
     grid-template-columns: minmax(0, var(--side-panel-width)) minmax(var(--form-width), 1fr);
     gap: var(--space-24);
-    height: 100dvh;
+    min-height: 100dvh;
     padding: var(--space-24);
   }
 
@@ -368,12 +381,13 @@ const submitLabel = computed(() => {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    gap: var(--space-32);
     min-height: 0;
     padding: var(--space-56);
     background-color: var(--bg-surface);
     border-radius: var(--radius-32);
     color: var(--text-primary);
-    overflow: hidden;
+    overflow-y: auto;
   }
 
   .auth__identity-hero {

@@ -176,7 +176,7 @@ Menang hanya terjadi bila tepat satu pemain gagal, jadi sebagian besar battle ke
 
 Akun baru: 0 poin, gelar Teralihkan.
 
-**Poin Belajar Mandiri [TERBUKA].** Kelompok memutuskan (24 Nov 2026) Belajar Mandiri **memberi poin**, tapi besarnya belum diputuskan (usulan Naufal: 1 jam = 1 poin, duel dua kali lipat). Jangan dikodekan sampai angkanya ada. Figma M10/D07 masih menulis "Tidak ada poin dan gelar" dan perlu diubah.
+**Poin Belajar Mandiri [USULAN] (diputuskan Gusti 30 Nov 2026).** 1 poin per 5 menit fokus, dibulatkan ke bawah (`SOLO_RULES.minutesPerPoint`), hanya bila Check-In aktif. Menit istirahat tidak dihitung. Sesi yang berhenti di tengah tetap dapat poin untuk menit yang sudah dijalani. Poin solo dijumlahkan dengan poin room ke satu tangga gelar. Tanpa batas poin harian dulu; tambahkan bila uji coba menunjukkan gelar naik terlalu cepat dari solo. Server (`simpan_sesi_mandiri`) menghitung poin dan menolak sesi yang tumpang tindih, mulai sebelum akun dibuat, atau lebih dari 100 menit fokus. Teks "Tidak ada poin dan gelar" di Figma M10/D07 dan di `SoloView` masih perlu diganti.
 
 ## 10. Teks yang belum ada di Figma [USULAN]
 
@@ -219,5 +219,5 @@ Kesalahan kecil di Figma (header M01w "0 poin", "Putus" di M22, label prototype 
 - [x] Opsi celah Check-In: A (bagian 5).
 - [x] Mode demo di Firebase: rules mengizinkan `meta.mode = "demo"` (bagian 8).
 - [ ] Catatan Perubahan: Belajar Mandiri dan Pemilihan Teknik dikodekan (keputusan 24 Nov), tambah item WBS 3.2.5, ubah Charter ("hanya didesain" jadi dikodekan).
-- [ ] Tentukan besar poin Belajar Mandiri (bagian 9, [TERBUKA]), lalu ubah Figma M10/D07 dan kode.
+- [ ] Ubah Figma M10/D07 dan teks `SoloView` (poin Belajar Mandiri sudah diputuskan, bagian 9).
 - [ ] Catatan Perubahan: leaderboard di luar lingkup (belum tertulis di Charter).

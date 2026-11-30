@@ -23,8 +23,8 @@ const mobileDetail = computed(() =>
   disconnected.value ? 'Terputus' : `${props.answeredCount} Check-In`,
 )
 const desktopStatus = computed(() => {
-  if (!disconnected.value) return 'ONLINE'
-  return `${props.self ? 'MENYAMBUNG' : 'TERPUTUS'} · ${props.secondsLeft} DTK`
+  if (!disconnected.value) return 'Online'
+  return `${props.self ? 'Menyambung' : 'Terputus'} · ${props.secondsLeft} dtk`
 })
 </script>
 
@@ -43,7 +43,7 @@ const desktopStatus = computed(() => {
     <span v-else class="presence-chip__dot only-mobile" aria-hidden="true" />
 
     <span class="presence-chip__divider only-desktop" aria-hidden="true" />
-    <span class="presence-chip__status label-12 only-desktop">
+    <span class="presence-chip__status caption-12-semibold only-desktop">
       <span class="presence-chip__dot" aria-hidden="true" />
       {{ desktopStatus }}
     </span>

@@ -62,8 +62,6 @@ const room = ref(null)
 const myPoints = ref(0)
 const busy = ref(false)
 
-// Data turunan
-
 const status = computed(() => (room.value ? getRoomStatus(room.value, now.value) : null))
 const rules = computed(() => getRoomRules(room.value))
 const isHost = computed(() => room.value?.meta.hostUid === uid)
@@ -123,8 +121,6 @@ const checklist = computed(() => [
 const canStart = computed(() => isHost.value && room.value && canRequestStart(room.value, now.value))
 const confirmOpen = computed(() => room.value?.startRequested === true && !room.value.battle)
 const iConfirmed = computed(() => room.value?.ready?.[uid] === true)
-
-// Aksi
 
 async function run(action, failMessage) {
   if (busy.value) return false
@@ -200,8 +196,6 @@ async function createOwnRoom() {
   }, 'Room gagal dibuat. Coba lagi.')
 }
 
-// Siklus hidup
-
 let stopListening = null
 
 async function enter() {
@@ -273,7 +267,7 @@ const fullDescription = computed(() => {
 <template>
   <RoomStatusScreen
     v-if="entry === 'invalid'"
-    label="ROOM TIDAK DITEMUKAN"
+    label="Room tidak ditemukan"
     title="Tautan room tidak berlaku"
     description="Room ini sudah selesai, atau tautannya salah ketik. Minta tautan baru ke temanmu."
     :primary-label="isHost ? 'Buat room baru' : ''"
@@ -282,7 +276,7 @@ const fullDescription = computed(() => {
   />
   <RoomStatusScreen
     v-else-if="entry === 'full'"
-    :label="`ROOM ${tag}`"
+    :label="`Room ${tag}`"
     title="Room sudah penuh"
     :description="fullDescription"
     primary-label="Buat room sendiri"
@@ -291,25 +285,21 @@ const fullDescription = computed(() => {
   />
 
   <div v-else-if="entry === 'lobby' && room" class="lobby">
-    <!-- Header desktop -->
     <header class="lobby__app-header only-desktop">
       <BrandLogo class="heading-24" />
-      <div class="lobby__app-header-right">
-        <p class="caption-12-semibold lobby__chip">{{ myPoints }} poin</p>
-        <p class="lobby__chip lobby__chip--profile">
-          <span class="lobby__mini-avatar avatar-s" aria-hidden="true">{{ authStore.user.name.charAt(0).toUpperCase() }}</span>
-          <span class="body-16-semibold">{{ authStore.user.name }}</span>
-        </p>
-      </div>
+      <p class="lobby__app-header-right caption-13-regular lobby__muted">
+        <span class="body-14-semibold lobby__player-name">{{ authStore.user.name }}</span>
+        <span aria-hidden="true">·</span>
+        <span>{{ myPoints }} poin</span>
+      </p>
     </header>
 
-    <!-- Header mobile -->
     <header class="lobby__top only-mobile">
       <RouterLink :to="{ name: 'dashboard', query: queryKeep }" class="lobby__icon-button" aria-label="Kembali ke Dasbor">
         <AppIcon name="back" />
       </RouterLink>
       <p class="lobby__chip body-16-semibold">Lobi Room</p>
-      <p class="lobby__chip label-12" :aria-label="`Room ${tag}`">{{ tag }}</p>
+      <p class="lobby__chip caption-12-semibold" :aria-label="`Room ${tag}`">{{ tag }}</p>
     </header>
 
     <main class="lobby__body">
@@ -319,11 +309,10 @@ const fullDescription = computed(() => {
           <RouterLink :to="{ name: 'dashboard', query: queryKeep }" class="lobby__icon-button lobby__icon-button--elevated" aria-label="Kembali ke Dasbor">
             <AppIcon name="back" />
           </RouterLink>
-          <p class="label-12 lobby__muted">ROOM {{ tag }}</p>
+          <p class="caption-12-semibold lobby__muted">Room {{ tag }}</p>
         </div>
 
         <div class="lobby__heading only-mobile">
-          <p class="label-12 lobby__muted">ADU FOKUS 1 LAWAN 1</p>
           <h1 class="heading-28">{{ heading.title }}</h1>
           <p class="body-16-regular lobby__muted">{{ heading.sub }}</p>
         </div>
@@ -340,8 +329,8 @@ const fullDescription = computed(() => {
 
         <!-- Tamu ponsel tidak melihat tautan (M21); tamu desktop melihatnya tanpa tombol (D21) -->
         <div class="lobby__invite" :class="{ 'only-desktop': !isHost }">
-          <p class="label-12 lobby__muted only-desktop">
-            {{ isHost ? 'UNDANG LAWAN' : `TAUTAN ROOM DARI ${hostName.toUpperCase()}` }}
+          <p class="caption-12-semibold lobby__muted only-desktop">
+            {{ isHost ? 'Undang lawan' : `Tautan room dari ${hostName}` }}
           </p>
           <InviteLink :room-id="id" :copyable="isHost" />
         </div>
@@ -378,13 +367,12 @@ const fullDescription = computed(() => {
       <!-- Kolom pengaturan desktop -->
       <section class="lobby__side only-desktop" aria-labelledby="lobby-title">
         <div class="lobby__heading">
-          <p class="label-12 lobby__muted">ADU FOKUS 1 LAWAN 1</p>
           <h1 id="lobby-title" class="heading-48">{{ heading.title }}</h1>
           <p class="body-16-regular lobby__muted">{{ heading.subDesktop ?? heading.sub }}</p>
         </div>
 
         <div class="lobby__field">
-          <p id="duration-label" class="label-12 lobby__muted">{{ isHost ? 'DURASI' : 'DURASI · DIATUR HOST' }}</p>
+          <p id="duration-label" class="caption-12-semibold lobby__muted">{{ isHost ? 'Durasi' : 'Durasi · diatur host' }}</p>
           <RadioGroup
             v-if="isDesktop"
             v-model="durationInline"
@@ -397,7 +385,7 @@ const fullDescription = computed(() => {
         </div>
 
         <div class="lobby__field">
-          <p id="notes-label-d" class="label-12 lobby__muted">NOTES UNTUK LAWAN</p>
+          <p id="notes-label-d" class="caption-12-semibold lobby__muted">Notes untuk lawan</p>
           <NotesInput
             v-if="isDesktop"
             id="notes-inline"
@@ -420,7 +408,7 @@ const fullDescription = computed(() => {
 
     <SheetDialog :open="notesSheetOpen && !isDesktop" labelledby="notes-sheet-title" @close="notesSheetOpen = false">
       <div class="lobby__sheet">
-        <p class="label-12 lobby__accent">NOTES UNTUK LAWAN</p>
+        <p class="caption-12-semibold lobby__accent">Notes untuk lawan</p>
         <h2 id="notes-sheet-title" class="heading-24">Tantangan untuk yang kalah</h2>
         <NotesInput
           id="notes-sheet"
@@ -437,7 +425,7 @@ const fullDescription = computed(() => {
 
     <SheetDialog :open="durationSheetOpen && !isDesktop" labelledby="duration-sheet-title" @close="durationSheetOpen = false">
       <div class="lobby__sheet">
-        <p class="label-12 lobby__accent">DURASI</p>
+        <p class="caption-12-semibold lobby__accent">Durasi</p>
         <h2 id="duration-sheet-title" class="heading-24">Berapa lama fokusnya?</h2>
         <RadioGroup v-model="durationDraft" :options="durationOptions" label="Durasi" />
         <AppButton block class="lobby__sheet-action" :disabled="busy" @click="saveDurationFromSheet">Simpan durasi</AppButton>
@@ -496,9 +484,6 @@ const fullDescription = computed(() => {
   align-items: center;
   gap: var(--space-8);
   min-height: var(--tap-min);
-  padding: 0 var(--space-16);
-  background-color: var(--bg-surface);
-  border-radius: var(--radius-pill);
   color: var(--text-primary);
 }
 
@@ -511,6 +496,17 @@ const fullDescription = computed(() => {
   background-color: var(--bg-surface);
   border-radius: var(--radius-pill);
   color: var(--text-primary);
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+.lobby__icon-button:active {
+  background-color: var(--bg-pressed);
+}
+
+@media (hover: hover) {
+  .lobby__icon-button:hover {
+    background-color: var(--bg-elevated);
+  }
 }
 
 .lobby__icon-button--elevated {
@@ -627,18 +623,8 @@ const fullDescription = computed(() => {
     gap: var(--space-8);
   }
 
-  .lobby__chip--profile {
-    padding-left: var(--space-8);
-  }
-
-  .lobby__mini-avatar {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: var(--space-32);
-    height: var(--space-32);
-    background-color: var(--bg-elevated);
-    border-radius: var(--radius-pill);
+  .lobby__player-name {
+    color: var(--text-primary);
   }
 
   .lobby__body {

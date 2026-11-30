@@ -144,7 +144,13 @@ export function getFocusMs(session, at) {
     .reduce((sum, item) => sum + Math.max(0, Math.min(item.endAt, at) - item.startAt), 0)
 }
 
-// Isi users/{uid}/solo/{sessionId}
+// Poin sesi: 1 per minutesPerPoint menit fokus, dibulatkan ke bawah. Tanpa Check-In tidak ada poin.
+export function calcSoloPoints(focusMin, checkIn) {
+  if (!SOLO_RULES.awardsPoints || !checkIn) return 0
+  return Math.floor(focusMin / SOLO_RULES.minutesPerPoint)
+}
+
+// Isi sesi mandiri yang dikirim ke services. Poin tidak ikut: server yang menghitung.
 export function buildSoloEntry(session, endedAt, completed) {
   return {
     technique: session.techniqueId,
@@ -152,6 +158,7 @@ export function buildSoloEntry(session, endedAt, completed) {
     startedAt: session.startedAt,
     endedAt,
     completed,
+    checkIn: session.checkIn,
   }
 }
 

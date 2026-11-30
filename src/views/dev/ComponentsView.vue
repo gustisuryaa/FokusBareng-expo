@@ -37,7 +37,7 @@ const tierSizes = [20, 22, 24, 28, 32, 40, 56]
 <template>
   <main class="dev-page">
     <header class="dev-header">
-      <p class="label-12 dev-muted">DEV · KOMPONEN</p>
+      <p class="caption-12-semibold dev-muted">Dev · komponen</p>
       <h1 class="heading-28">Komponen dasar FokusBareng</h1>
       <p class="body-14-regular dev-muted">
         Hover hanya muncul di perangkat ber-pointer. Tekan Tab untuk melihat Focus. Ubah lebar jendela
@@ -46,7 +46,7 @@ const tierSizes = [20, 22, 24, 28, 32, 40, 56]
     </header>
 
     <section class="dev-section" aria-labelledby="sec-button">
-      <h2 id="sec-button" class="label-12 dev-muted">BUTTON</h2>
+      <h2 id="sec-button" class="caption-12-semibold dev-muted">Button</h2>
       <div class="dev-row">
         <AppButton>Mulai Adu Fokus</AppButton>
         <AppButton disabled>Mulai Adu Fokus</AppButton>
@@ -60,7 +60,7 @@ const tierSizes = [20, 22, 24, 28, 32, 40, 56]
     </section>
 
     <section class="dev-section" aria-labelledby="sec-input">
-      <h2 id="sec-input" class="label-12 dev-muted">INPUT/TEKS DAN INPUT/KATA SANDI</h2>
+      <h2 id="sec-input" class="caption-12-semibold dev-muted">INPUT/TEKS DAN INPUT/KATA SANDI</h2>
       <div class="dev-grid">
         <TextField v-model="email" label="Email" type="email" placeholder="kamu@email.com" autocomplete="email" />
         <TextField v-model="emailFocusSample" label="Email" type="email" />
@@ -72,7 +72,7 @@ const tierSizes = [20, 22, 24, 28, 32, 40, 56]
     </section>
 
     <section class="dev-section" aria-labelledby="sec-radio">
-      <h2 id="sec-radio" class="label-12 dev-muted">RADIOGROUP/DURASI</h2>
+      <h2 id="sec-radio" class="caption-12-semibold dev-muted">RADIOGROUP/DURASI</h2>
       <p class="caption-13-regular dev-muted">
         Daftar baris di bawah 1024 px, segmented pil di desktop. Panah atas/bawah/kiri/kanan, Home, End.
       </p>
@@ -87,7 +87,7 @@ const tierSizes = [20, 22, 24, 28, 32, 40, 56]
     </section>
 
     <section class="dev-section" aria-labelledby="sec-sheet">
-      <h2 id="sec-sheet" class="label-12 dev-muted">SHEET DAN DIALOG</h2>
+      <h2 id="sec-sheet" class="caption-12-semibold dev-muted">Sheet dan dialog</h2>
       <div class="dev-row">
         <AppButton variant="secondary" @click="durationSheetOpen = true">Buka sheet Durasi</AppButton>
         <AppButton variant="secondary" danger @click="exitDialogOpen = true">Buka konfirmasi keluar</AppButton>
@@ -95,14 +95,14 @@ const tierSizes = [20, 22, 24, 28, 32, 40, 56]
     </section>
 
     <section class="dev-section" aria-labelledby="sec-toast">
-      <h2 id="sec-toast" class="label-12 dev-muted">TOAST</h2>
+      <h2 id="sec-toast" class="caption-12-semibold dev-muted">Toast</h2>
       <div class="dev-row">
         <AppButton variant="secondary" @click="showToast('Tautan disalin')">Salin tautan</AppButton>
       </div>
     </section>
 
     <section class="dev-section" aria-labelledby="sec-tier">
-      <h2 id="sec-tier" class="label-12 dev-muted">LENCANA GELAR</h2>
+      <h2 id="sec-tier" class="caption-12-semibold dev-muted">Lencana gelar</h2>
       <div v-for="tier in TIERS" :key="tier.id" class="dev-row dev-tier-row">
         <span class="body-14-semibold dev-tier-name">{{ tier.name }}</span>
         <TierBadge v-for="size in tierSizes" :key="size" :tier="tier.id" :size="size" labelled />
@@ -112,7 +112,7 @@ const tierSizes = [20, 22, 24, 28, 32, 40, 56]
     </section>
 
     <section class="dev-section" aria-labelledby="sec-presence">
-      <h2 id="sec-presence" class="label-12 dev-muted">KARTU PEMAIN (PRESENCE)</h2>
+      <h2 id="sec-presence" class="caption-12-semibold dev-muted">KARTU PEMAIN (PRESENCE)</h2>
       <div class="dev-presence">
         <PresenceChip initial="G" name="Kamu" self :answered-count="2" />
         <PresenceChip initial="N" name="Lawan" :answered-count="2" />
@@ -124,7 +124,7 @@ const tierSizes = [20, 22, 24, 28, 32, 40, 56]
     </section>
 
     <SheetDialog :open="durationSheetOpen" labelledby="sheet-duration-title" @close="durationSheetOpen = false">
-      <p class="label-12 dev-muted">DURASI</p>
+      <p class="caption-12-semibold dev-muted">Durasi</p>
       <h2 id="sheet-duration-title" class="heading-24 dev-sheet-title">Pilih durasi sesi</h2>
       <RadioGroup v-model="duration" :options="durationOptions" label="Durasi sesi" />
       <div class="dev-sheet-actions">
@@ -140,7 +140,7 @@ const tierSizes = [20, 22, 24, 28, 32, 40, 56]
       @close="exitDialogOpen = false"
     >
       <div class="dev-exit">
-        <p class="label-12 dev-danger">KELUAR ARENA</p>
+        <p class="caption-12-semibold dev-danger">Keluar Arena</p>
         <h2 id="exit-title" class="heading-28">Keluar dari Arena?</h2>
         <p id="exit-desc" class="body-16-regular dev-muted">
           Kamu langsung dihitung kalah dan Notes Pemain B berlaku.

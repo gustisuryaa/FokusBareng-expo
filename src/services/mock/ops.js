@@ -20,6 +20,7 @@ import {
   validateNotes,
 } from '../../domain/referee.js'
 import { summarizeHistory } from '../../domain/profile.js'
+import { calcSoloPoints } from '../../domain/solo.js'
 import { ERROR_CODES, ServiceError } from '../errors.js'
 import { clone, commit, now, randomId, state } from './store.js'
 
@@ -59,26 +60,37 @@ export function getUserName(uid) {
 export function getProfile(uid) {
   const user = state.db.users[uid]
   if (!user) fail(ERROR_CODES.NOT_FOUND, 'Profil tidak ditemukan.')
-  return { ...clone(user.profile), ...summarizeHistory(user.history) }
+  return { ...clone(user.profile), ...summarizeHistory(user.history, user.solo) }
 }
 
 // Belajar Mandiri
 
-// Cermin rules [USULAN]: hanya pemilik, focusMin tidak melebihi waktu yang benar-benar lewat
+// Selisih jam perangkat yang ditoleransi (sama dengan 5 detik di SQL)
+const SOLO_CLOCK_TOLERANCE_MS = 5000
+
+// Cermin simpan_sesi_mandiri: poin dihitung di sini, bukan dikirim klien
 export function saveSoloSession(uid, entry) {
+  const user = state.db.users[uid]
   const elapsedMin = Math.floor((entry?.endedAt - entry?.startedAt) / 60_000)
+  const overlaps = Object.values(user?.solo ?? {}).some(
+    (other) => other.startedAt < entry?.endedAt && other.endedAt > entry?.startedAt,
+  )
   const valid =
     SOLO_RULES.techniques.some((technique) => technique.id === entry?.technique) &&
     Number.isInteger(entry.focusMin) &&
     entry.focusMin >= 0 &&
+    entry.focusMin <= SOLO_RULES.maxFocusMin &&
     entry.focusMin <= elapsedMin &&
     entry.endedAt <= now() &&
-    typeof entry.completed === 'boolean'
+    entry.startedAt >= (user?.profile?.createdAt ?? 0) - SOLO_CLOCK_TOLERANCE_MS &&
+    !overlaps &&
+    typeof entry.completed === 'boolean' &&
+    typeof entry.checkIn === 'boolean'
   if (!valid) fail(ERROR_CODES.INVALID_ARGUMENT, 'Data sesi tidak valid.')
 
-  const user = state.db.users[uid]
   const id = randomId()
-  user.solo = { ...user.solo, [id]: { ...entry } }
+  const points = calcSoloPoints(entry.focusMin, entry.checkIn)
+  user.solo = { ...user.solo, [id]: { ...entry, points } }
   commit()
   return id
 }

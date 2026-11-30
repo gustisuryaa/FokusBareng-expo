@@ -18,7 +18,7 @@ defineEmits(['primary'])
   <div class="room-status">
     <BrandLogo class="title-20 d-heading-24" />
     <main class="room-status__body">
-      <p class="label-12 room-status__muted">{{ label }}</p>
+      <p class="caption-12-semibold room-status__muted">{{ label }}</p>
       <h1 class="heading-28 d-heading-48">{{ title }}</h1>
       <p class="body-16-regular room-status__muted">{{ description }}</p>
     </main>

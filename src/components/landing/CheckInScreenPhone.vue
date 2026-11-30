@@ -42,7 +42,7 @@ const players = [
         />
       </svg>
       <span class="m04__ring-center">
-        <span class="label-12 m04__muted">SISA WAKTU</span>
+        <span class="caption-12-semibold m04__muted">Sisa waktu</span>
         <span class="angka-timer-m">{{ clock }}</span>
         <span class="body-14-regular m04__muted">dari 25 menit</span>
       </span>
@@ -53,7 +53,7 @@ const players = [
 
     <div class="m04__trail">
       <span class="m04__trail-head">
-        <span class="label-12 m04__muted">JEJAK CHECK-IN</span>
+        <span class="caption-12-semibold m04__muted">Jejak Check-In</span>
         <span class="caption-13-semibold m04__success">2 dijawab berdua</span>
       </span>
       <span class="m04__trail-track">
@@ -64,7 +64,7 @@ const players = [
         <i class="m04__now" />
       </span>
       <span class="m04__trail-head">
-        <span class="label-12 m04__muted">MULAI</span>
+        <span class="caption-12-semibold m04__muted">Mulai</span>
         <span class="caption-12-regular m04__muted">25:00</span>
       </span>
     </div>
@@ -72,7 +72,7 @@ const players = [
     <span class="m04__scrim" />
     <div class="m04__sheet">
       <i class="m04__grabber" />
-      <span class="label-12 m04__amber">CHECK-IN</span>
+      <span class="caption-12-semibold m04__amber">Check-In</span>
       <span class="heading-28">Masih fokus?</span>
       <span class="angka-hero-m m04__amber">{{ seconds }}</span>
       <span class="body-14-regular m04__muted">detik untuk menjawab</span>

@@ -17,7 +17,7 @@ const players = [
   <div class="d03">
     <header class="d03__header">
       <BrandLogo class="heading-24" />
-      <span class="d03__room label-12">ROOM #XXXX · 25 MENIT</span>
+      <span class="d03__room caption-12-semibold">Room #XXXX · 25 menit</span>
     </header>
 
     <div
@@ -30,7 +30,7 @@ const players = [
       <span class="d03__avatar avatar-m">{{ player.initial }}</span>
       <span class="heading-24 d03__name">{{ player.name }}</span>
       <span class="d03__divider" />
-      <span class="d03__online label-12"><i class="d03__dot" />ONLINE</span>
+      <span class="d03__online caption-12-semibold"><i class="d03__dot" />Online</span>
       <span class="d03__count">
         <span class="body-14-regular d03__muted">Check-In dijawab</span>
         <span class="title-20">2</span>
@@ -53,7 +53,7 @@ const players = [
         />
       </svg>
       <span class="d03__ring-center">
-        <span class="label-12 d03__muted">SISA WAKTU</span>
+        <span class="caption-12-semibold d03__muted">Sisa waktu</span>
         <span class="angka-timer-l">{{ clock }}</span>
         <span class="body-16-regular d03__muted">dari 25 menit</span>
       </span>
@@ -66,7 +66,7 @@ const players = [
 
     <div class="d03__trail">
       <span class="d03__trail-head">
-        <span class="label-12 d03__muted">JEJAK CHECK-IN</span>
+        <span class="caption-12-semibold d03__muted">Jejak Check-In</span>
         <span class="caption-13-semibold d03__success">2 dijawab berdua</span>
       </span>
       <span class="d03__trail-track">
@@ -77,7 +77,7 @@ const players = [
         <i class="d03__now" />
       </span>
       <span class="d03__trail-head">
-        <span class="label-12 d03__muted">MULAI</span>
+        <span class="caption-12-semibold d03__muted">Mulai</span>
         <span class="caption-12-regular d03__muted">25:00</span>
       </span>
     </div>

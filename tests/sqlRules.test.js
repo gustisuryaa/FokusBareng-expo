@@ -2,7 +2,7 @@
 // Tes ini gagal bila salah satu diubah tanpa yang lain.
 import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { DEMO_RULES, NORMAL_RULES } from '../src/config/gameRules.js'
+import { DEMO_RULES, NORMAL_RULES, SOLO_RULES } from '../src/config/gameRules.js'
 
 const folder = new URL('../supabase/migrations/', import.meta.url)
 const sql = readdirSync(folder).map((name) => readFileSync(new URL(name, folder), 'utf8')).join('\n')
@@ -29,6 +29,16 @@ function expected(rules) {
     points: rules.points,
   }
 }
+
+describe('angka solo di privat.aturan_solo sama dengan SOLO_RULES', () => {
+  it('menit per poin dan batas menit fokus', () => {
+    const match = sql.match(/-- aturan-solo:mulai\nselect '(.+)'::jsonb\n-- aturan-solo:selesai/)
+    expect(JSON.parse(match[1])).toEqual({ minutesPerPoint: SOLO_RULES.minutesPerPoint, maxFocusMin: SOLO_RULES.maxFocusMin })
+  })
+  it('CHECK poin di tabel memakai menit per poin yang sama', () => {
+    expect(sql).toContain(`menit_fokus / ${SOLO_RULES.minutesPerPoint} else 0`)
+  })
+})
 
 describe('angka di privat.aturan sama dengan gameRules.js', () => {
   it('mode normal', () => expect(block('normal')).toEqual(expected(NORMAL_RULES)))

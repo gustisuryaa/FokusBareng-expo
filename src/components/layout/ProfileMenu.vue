@@ -99,6 +99,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
   color: var(--text-primary);
 }
 
+.profile-menu__trigger:active {
+  background-color: var(--bg-pressed);
+}
+
 @media (hover: hover) {
   .profile-menu__trigger:hover {
     background-color: var(--bg-elevated);
@@ -179,6 +183,10 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onDocumentPoin
   border-radius: var(--radius-12);
   color: var(--text-primary);
   text-align: left;
+}
+
+.profile-menu__item:active {
+  background-color: var(--bg-surface);
 }
 
 @media (hover: hover) {

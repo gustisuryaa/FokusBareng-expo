@@ -7,14 +7,6 @@
   src: url('../assets/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
 }
 
-@font-face {
-  font-family: 'JetBrains Mono';
-  font-style: normal;
-  font-weight: 400 700;
-  font-display: swap;
-  src: url('../assets/fonts/jetbrains-mono-latin.woff2') format('woff2');
-}
-
 *,
 *::before,
 *::after {
@@ -56,8 +48,22 @@ select {
   color: inherit;
 }
 
-button {
+a[href],
+button:not(:disabled),
+summary,
+select:not(:disabled),
+label[for],
+input[type='checkbox']:not(:disabled),
+input[type='radio']:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+[role='tab']:not([aria-disabled='true']),
+[role='switch']:not([aria-disabled='true']) {
   cursor: pointer;
+}
+
+:disabled,
+[aria-disabled='true'] {
+  cursor: not-allowed;
 }
 
 a {

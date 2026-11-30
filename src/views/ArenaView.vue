@@ -47,8 +47,6 @@ const exitOpen = ref(false)
 const leaving = ref(false)
 const queryKeep = computed(() => (route.query.mode ? { mode: route.query.mode } : {}))
 
-// Turunan
-
 const rules = computed(() => getRoomRules(room.value))
 const opponentUid = computed(() => (room.value ? getOpponentUid(room.value, uid) : null))
 const battle = computed(() => room.value?.battle ?? null)
@@ -89,8 +87,6 @@ const trailSummary = computed(() => {
   }
   return { text: `${marks.value.length} dijawab berdua`, tone: marks.value.length ? 'success' : 'muted' }
 })
-
-// Koneksi
 
 // Koneksi sendiri dilihat dari sambungan ke database (bukan status jaringan peramban); lawan dari presence
 const selfOfflineSince = ref(null)
@@ -142,8 +138,6 @@ const helper = computed(() => {
   }
   return null
 })
-
-// Check-In
 
 const missedIndex = ref(null)
 const checkInOpen = computed(() => missedIndex.value !== null || Boolean(active.value && !iAnsweredActive.value && !room.value?.result))
@@ -201,8 +195,6 @@ watch(
   },
 )
 
-// Keluar
-
 async function confirmForfeit() {
   try {
     await forfeit(props.id)
@@ -242,8 +234,6 @@ function onVisibility() {
   if (document.visibilityState === 'visible' && wakeLock?.released !== false) requestWakeLock()
 }
 
-// Siklus hidup
-
 let stopListening = null
 onMounted(() => {
   stopListening = listenRoom(props.id, (value) => {
@@ -274,7 +264,7 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
   <div v-if="room?.battle" class="arena" :class="{ 'arena--ending': endingSoon }">
     <header class="arena__header only-desktop">
       <BrandLogo class="heading-24" />
-      <p class="label-12 arena__chip">ROOM {{ roomTag(id) }} · {{ room.meta.durationMin }} MENIT</p>
+      <p class="caption-12-semibold arena__chip">Room {{ roomTag(id) }} · {{ room.meta.durationMin }} menit</p>
     </header>
 
     <main class="arena__body">
@@ -348,7 +338,6 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
       @close="exitOpen = false"
     >
       <div class="exit">
-        <p class="label-12 exit__label">KELUAR ARENA</p>
         <h2 id="exit-title" class="heading-28 d-heading-40">Keluar dari Arena?</h2>
         <p id="exit-desc" class="body-16-regular exit__muted">
           Kamu langsung dihitung kalah dan Notes {{ opponentName }} berlaku.
@@ -453,14 +442,19 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
   min-height: var(--tap-min);
   padding: 0 var(--space-20);
   background: transparent;
-  border: var(--line-width) solid var(--line-subtle);
+  border: var(--line-width) solid var(--line-input);
   border-radius: var(--radius-pill);
   color: var(--text-secondary);
 }
 
+.arena__exit:active {
+  background-color: var(--bg-pressed);
+  color: var(--text-primary);
+}
+
 @media (hover: hover) {
   .arena__exit:hover {
-    border-color: var(--line-input);
+    border-color: var(--text-secondary);
     color: var(--text-primary);
   }
 }
@@ -472,10 +466,6 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
   gap: var(--space-8);
   text-align: center;
   color: var(--text-primary);
-}
-
-.exit__label {
-  color: var(--status-danger);
 }
 
 .exit__muted {
@@ -510,9 +500,6 @@ const opponentName = computed(() => names[opponentUid.value] || 'lawan')
     display: flex;
     align-items: center;
     min-height: var(--tap-min);
-    padding: 0 var(--space-16);
-    background-color: var(--bg-surface);
-    border-radius: var(--radius-pill);
   }
 
   .arena__body {

@@ -4,6 +4,7 @@ import {
   answerCheckIn,
   buildSegments,
   buildSoloEntry,
+  calcSoloPoints,
   createSession,
   describeTechnique,
   formatDuration,
@@ -19,6 +20,11 @@ import {
 
 const MIN = 60_000
 const START = 1_000_000
+
+function getPlanFocusMin(technique) {
+  const focusMin = technique.focusMin ?? Math.max(...SOLO_RULES.blockOptionsMin)
+  return focusMin * technique.rounds
+}
 
 describe('rencana teknik', () => {
   it('Pomodoro: 4 fokus, 3 istirahat, total 1 jam 55 mnt (M11)', () => {
@@ -94,6 +100,38 @@ describe('Check-In mandiri', () => {
 
   it('tanpa Check-In: tidak ada jadwal', () => {
     expect(getCheckInWindows(createSession({ techniqueId: 'pomodoro', checkIn: false, now: START }))).toEqual([])
+  })
+})
+
+describe('poin', () => {
+  it('1 poin per 5 menit fokus, dibulatkan ke bawah', () => {
+    const points = (min) => calcSoloPoints(min, true)
+    expect([4, 5, 9, 15, 25, 45, 60, 100].map(points)).toEqual([0, 1, 1, 3, 5, 9, 12, 20])
+  })
+
+  it('tanpa Check-In tidak ada poin', () => {
+    expect(calcSoloPoints(100, false)).toBe(0)
+  })
+
+  it('selalu bilangan bulat untuk semua pilihan durasi', () => {
+    for (const min of [...SOLO_RULES.blockOptionsMin, 100]) {
+      expect(Number.isInteger(calcSoloPoints(min, true))).toBe(true)
+    }
+  })
+
+  it('batas menit fokus satu sesi = rencana terpanjang', () => {
+    const plans = SOLO_RULES.techniques.map((technique) =>
+      getPlanFocusMin(technique),
+    )
+    expect(SOLO_RULES.maxFocusMin).toBe(Math.max(...plans))
+    expect(SOLO_RULES.maxFocusMin).toBe(100)
+  })
+
+  it('entri sesi memuat status Check-In, bukan poin', () => {
+    const session = createSession({ techniqueId: 'pomodoro', checkIn: true, now: START })
+    const entry = buildSoloEntry(session, START + 40 * MIN, false)
+    expect(entry.checkIn).toBe(true)
+    expect(entry).not.toHaveProperty('points')
   })
 })
 

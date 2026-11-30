@@ -137,19 +137,18 @@ watch(winnerNotes, (text, previous) => {
   <div v-if="result" class="result" :class="`result--${outcome}`">
     <header class="result__header">
       <BrandLogo class="heading-24 only-desktop" />
-      <p class="label-12 result__chip">ROOM {{ roomTag(id) }} · {{ room.meta.durationMin }} MENIT</p>
+      <p class="caption-12-semibold result__chip">Room {{ roomTag(id) }} · {{ room.meta.durationMin }} menit</p>
     </header>
 
     <main class="result__body">
       <section class="result__banner" aria-labelledby="result-title">
-        <p class="label-12 result__tone">HASIL</p>
         <h1 id="result-title" class="heading-40 d-display-56 result__tone">{{ title }}</h1>
         <p class="body-16-regular result__muted">{{ description }}</p>
 
         <div class="result__points">
           <template v-if="awardsPoints">
             <p class="angka-hero-m d-angka-hero-l result__points-value">+{{ delta }}</p>
-            <p class="label-12 result__muted">POIN DIDAPAT</p>
+            <p class="caption-12-semibold result__muted">Poin didapat</p>
           </template>
           <p v-else class="body-16-regular result__muted">Mode demo, poin tidak dicatat.</p>
         </div>
@@ -157,7 +156,7 @@ watch(winnerNotes, (text, previous) => {
 
       <div class="result__side">
         <section v-if="awardsPoints && pointsAfter !== null" class="result__card" aria-labelledby="tier-label">
-          <p id="tier-label" class="label-12 result__muted">GELAR</p>
+          <p id="tier-label" class="caption-12-semibold result__muted">Gelar</p>
           <div class="result__tier-row">
             <TierBadge :tier="tier.current.id" :size="20" class="only-mobile" />
             <TierBadge :tier="tier.current.id" :size="28" class="only-desktop" />
@@ -176,21 +175,21 @@ watch(winnerNotes, (text, previous) => {
 
         <section v-if="summary" class="result__card result__summary only-desktop" aria-label="Ringkasan battle">
           <div>
-            <p class="label-12 result__muted">DURASI</p>
+            <p class="caption-12-semibold result__muted">Durasi</p>
             <p class="title-20">{{ summary.duration }} mnt</p>
           </div>
           <div>
-            <p class="label-12 result__muted">CHECK-IN DIJAWAB</p>
+            <p class="caption-12-semibold result__muted">Check-In dijawab</p>
             <p class="title-20">{{ summary.answered }} dari {{ summary.total }}</p>
           </div>
           <div>
-            <p class="label-12 result__muted">LAWAN</p>
+            <p class="caption-12-semibold result__muted">Lawan</p>
             <p class="title-20">{{ opponentName }}</p>
           </div>
         </section>
 
         <section v-if="winnerNotes" class="result__card" aria-labelledby="consequence-label">
-          <p id="consequence-label" class="label-12 result__muted">KONSEKUENSI DARI {{ winnerName.toUpperCase() }}</p>
+          <p id="consequence-label" class="caption-12-semibold result__muted">Konsekuensi dari {{ winnerName }}</p>
           <p class="title-20">{{ winnerNotes }}</p>
         </section>
 
@@ -203,7 +202,7 @@ watch(winnerNotes, (text, previous) => {
 
     <SheetDialog :open="notesOpen" labelledby="winner-notes-title" describedby="winner-notes-text" @close="notesOpen = false">
       <div class="winner-notes">
-        <p class="label-12 winner-notes__label">NOTES DARI PEMENANG</p>
+        <p class="caption-12-semibold winner-notes__label">Notes dari pemenang</p>
         <h2 id="winner-notes-title" class="heading-28">{{ winnerName }} menang</h2>
         <p id="winner-notes-text" class="title-20 winner-notes__text">{{ winnerNotes }}</p>
         <p class="body-16-regular result__muted">Ditulis {{ winnerName }} sebelum battle dimulai.</p>
@@ -257,9 +256,6 @@ watch(winnerNotes, (text, previous) => {
   display: flex;
   align-items: center;
   min-height: var(--tap-min);
-  padding: 0 var(--space-16);
-  background-color: var(--bg-surface);
-  border-radius: var(--radius-pill);
 }
 
 .result__body {
@@ -319,7 +315,8 @@ watch(winnerNotes, (text, previous) => {
 .result__progress {
   height: var(--space-8);
   overflow: hidden;
-  background-color: var(--bg-pressed);
+  background-color: var(--line-subtle);
+  border: var(--line-width) solid var(--line-input);
   border-radius: var(--radius-pill);
 }
 
@@ -366,7 +363,7 @@ watch(winnerNotes, (text, previous) => {
 @media (min-width: 1024px) {
   .result {
     max-width: none;
-    height: 100dvh;
+    min-height: 100dvh;
     padding: 0;
   }
 

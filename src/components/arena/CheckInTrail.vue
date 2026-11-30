@@ -21,7 +21,7 @@ const percent = (time) => `${Math.min(100, Math.max(0, ((time - props.startedAt)
 <template>
   <section class="trail" aria-labelledby="trail-title">
     <div class="trail__head">
-      <h2 id="trail-title" class="label-12 trail__muted">JEJAK CHECK-IN</h2>
+      <h2 id="trail-title" class="caption-12-semibold trail__muted">Jejak Check-In</h2>
       <p class="caption-13-semibold d-body-14-semibold" :class="`trail__summary--${summaryTone}`">{{ summary }}</p>
     </div>
     <div class="trail__track" aria-hidden="true">
@@ -36,7 +36,7 @@ const percent = (time) => `${Math.min(100, Math.max(0, ((time - props.startedAt)
       <span class="trail__now" :style="{ left: percent(now) }" />
     </div>
     <div class="trail__foot caption-12-semibold trail__muted">
-      <span class="label-12">MULAI</span>
+      <span class="caption-12-semibold">Mulai</span>
       <span>{{ totalLabel }}</span>
     </div>
   </section>

@@ -20,7 +20,6 @@ const textStyles = [
   'Display/56', 'Heading/48', 'Heading/40', 'Heading/28', 'Heading/24', 'Title/20',
   'Body/16 Bold', 'Body/16 SemiBold', 'Body/16 Regular', 'Body/14 SemiBold', 'Body/14 Regular',
   'Caption/13 SemiBold', 'Caption/13 Regular', 'Caption/12 SemiBold', 'Caption/12 Regular',
-  'Label/12', 'Label/14', 'Label/14 Regular', 'Label/VS S', 'Label/VS L',
 ]
 
 function cssVar(figmaName) {
@@ -35,8 +34,6 @@ function sampleText(styleName) {
   if (styleName.startsWith('Angka/Timer')) return '24:59'
   if (styleName.startsWith('Angka')) return '+30'
   if (styleName.startsWith('Avatar')) return 'GS'
-  if (styleName.startsWith('Label/VS')) return 'VS'
-  if (styleName.startsWith('Label')) return 'CHECK-IN KE-2'
   return 'Adu Fokus 1v1 0123456789'
 }
 
@@ -71,7 +68,7 @@ onMounted(() => {
 <template>
   <main class="guide">
     <header class="guide-header">
-      <p class="label-12">DEV</p>
+      <p class="caption-12-semibold">DEV</p>
       <h1 class="heading-28">Token dan text style</h1>
       <p class="body-14-regular muted">
         Pembanding untuk koleksi Variables "FokusBareng" dan text style di Figma Redesign v2.
@@ -84,8 +81,8 @@ onMounted(() => {
         <li v-for="token in colorTokens" :key="token" class="item">
           <span class="swatch" :style="{ background: `var(${cssVar(token)})` }" aria-hidden="true" />
           <span class="body-14-semibold">{{ token }}</span>
-          <code class="label-14-regular muted">{{ cssVar(token) }}</code>
-          <code class="label-14-regular muted">{{ colorValues[token] }}</code>
+          <code class="body-14-regular muted">{{ cssVar(token) }}</code>
+          <code class="body-14-regular muted">{{ colorValues[token] }}</code>
         </li>
       </ul>
     </section>
@@ -94,7 +91,7 @@ onMounted(() => {
       <h2 id="space-title" class="title-20">Spacing</h2>
       <ul class="stack">
         <li v-for="size in spaceTokens" :key="size" class="space-row">
-          <code class="label-14-regular muted space-name">--space-{{ size }}</code>
+          <code class="body-14-regular muted space-name">--space-{{ size }}</code>
           <span class="space-bar" :style="{ width: `var(--space-${size})` }" aria-hidden="true" />
         </li>
       </ul>
@@ -105,7 +102,7 @@ onMounted(() => {
       <ul class="grid">
         <li v-for="r in radiusTokens" :key="r" class="item">
           <span class="radius-box" :style="{ borderRadius: `var(--radius-${r})` }" aria-hidden="true" />
-          <code class="label-14-regular muted">--radius-{{ r }}</code>
+          <code class="body-14-regular muted">--radius-{{ r }}</code>
         </li>
       </ul>
     </section>
@@ -116,7 +113,7 @@ onMounted(() => {
         <li v-for="name in textStyles" :key="name" class="type-row">
           <div class="type-info">
             <span class="body-14-semibold">{{ name }}</span>
-            <code class="label-14-regular muted">.{{ className(name) }}</code>
+            <code class="body-14-regular muted">.{{ className(name) }}</code>
             <span class="caption-12-regular muted">{{ styleMeta[name] }}</span>
           </div>
           <p :ref="(el) => setSampleRef(name, el)" :class="className(name)" class="type-sample">

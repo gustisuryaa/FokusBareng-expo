@@ -188,13 +188,50 @@ describe('mock services', () => {
 })
 
 describe('Belajar Mandiri (mock)', () => {
+  const MIN = 60_000
+  const makeEntry = (overrides = {}) => ({
+    technique: 'pomodoro',
+    focusMin: 27,
+    startedAt: time - 30 * MIN,
+    endedAt: time,
+    completed: false,
+    checkIn: true,
+    ...overrides,
+  })
+
+  beforeEach(() => {
+    time += 5 * 60 * MIN // akun dibuat 5 jam lalu
+  })
+
   it('menyimpan sesi milik sendiri dan menolak menit fokus yang mustahil', () => {
-    const entry = { technique: 'pomodoro', focusMin: 25, startedAt: time - 30 * 60_000, endedAt: time, completed: false }
+    const entry = makeEntry()
     const id = ops.saveSoloSession(HOST, entry)
-    expect(ops.listSoloSessions(HOST)).toEqual({ [id]: entry })
+    expect(ops.listSoloSessions(HOST)).toEqual({ [id]: { ...entry, points: 5 } })
     expect(ops.listSoloSessions(GUEST)).toEqual({})
-    expect(code(() => ops.saveSoloSession(HOST, { ...entry, focusMin: 40 }))).toBe(ERROR_CODES.INVALID_ARGUMENT)
-    expect(code(() => ops.saveSoloSession(HOST, { ...entry, technique: 'lain' }))).toBe(ERROR_CODES.INVALID_ARGUMENT)
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 90 * MIN, endedAt: time - 60 * MIN, focusMin: 40 })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ technique: 'lain' })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
+  })
+
+  it('1 poin per 5 menit fokus, dibulatkan ke bawah; tanpa Check-In tidak ada poin', () => {
+    const withCheckIn = ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 60 * MIN, endedAt: time - 30 * MIN, focusMin: 29 }))
+    const withoutCheckIn = ops.saveSoloSession(HOST, makeEntry({ checkIn: false }))
+    const list = ops.listSoloSessions(HOST)
+    expect(list[withCheckIn].points).toBe(5)
+    expect(list[withoutCheckIn].points).toBe(0)
+  })
+
+  it('poin solo ikut ke total poin profil', () => {
+    ops.saveSoloSession(HOST, makeEntry())
+    expect(ops.getProfile(HOST)).toMatchObject({ points: 5, soloPoints: 5, tier: 'teralihkan' })
+  })
+
+  it('menolak sesi tumpang tindih, sebelum akun dibuat, dan melebihi batas menit', () => {
+    ops.saveSoloSession(HOST, makeEntry())
+    const invalid = ERROR_CODES.INVALID_ARGUMENT
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 20 * MIN, endedAt: time - 10 * MIN, focusMin: 10 })))).toBe(invalid)
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 6 * 60 * MIN, endedAt: time - 5 * 60 * MIN - 30 * MIN, focusMin: 20 })))).toBe(invalid)
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 4 * 60 * MIN, endedAt: time - 2 * 60 * MIN, focusMin: 101 })))).toBe(invalid)
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 4 * 60 * MIN, endedAt: time - 3 * 60 * MIN, focusMin: 20, checkIn: undefined })))).toBe(invalid)
   })
 })
 
