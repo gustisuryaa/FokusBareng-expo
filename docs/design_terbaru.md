@@ -111,7 +111,7 @@ Pola lain di layar:
 ## 7. Anti vibe-coded
 
 Jangan:
-- Gradien ungu-biru, glassmorphism, glow, atau bayangan berlapis.
+- Gradien ungu-biru, glassmorphism, glow, atau bayangan berlapis. Pengecualian (30 Nov 2026): header Landing yang menempel di desktop memakai frosted tipis (latar `--bg-base` 72% + blur) supaya isi yang lewat di belakangnya tidak terpotong kasar; tanpa border berkilau, glow, atau gradien.
 - Emoji di judul atau tombol.
 - Kartu bertumpuk di dalam kartu.
 - Ikon dekoratif di setiap judul.

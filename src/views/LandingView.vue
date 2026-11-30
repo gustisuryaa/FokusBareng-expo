@@ -1051,6 +1051,24 @@ function tierBadgeSize(tierId) {
     height: var(--header-height-d);
   }
 
+  /* Frosted: isi halaman samar terlihat di belakang header. Pengecualian glassmorphism di design_terbaru.md bagian 7. */
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .landing__nav {
+      background-color: var(--nav-frost-bg);
+      -webkit-backdrop-filter: blur(var(--nav-frost-blur)) saturate(140%);
+      backdrop-filter: blur(var(--nav-frost-blur)) saturate(140%);
+    }
+  }
+
+  /* Pengguna yang meminta transparansi dikurangi tetap mendapat latar pekat */
+  @media (prefers-reduced-transparency: reduce) {
+    .landing__nav {
+      background-color: var(--bg-base);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
   .landing__band {
     scroll-margin-top: calc(var(--header-height-d) + var(--space-8));
   }
