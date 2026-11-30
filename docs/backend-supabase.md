@@ -87,7 +87,7 @@ Galat membawa kode `ERROR_CODES` di kolom HINT, lalu diterjemahkan oleh `src/ser
 
 ## 7. Pengaturan project
 
-1. Terapkan semua migrasi di `supabase/migrations/` secara berurutan. Tiga migrasi 29 Nov sudah diterapkan di project `fokusbareng`; `20261130000001_poin_solo` dan `20261130000002_alasan_sesi` perlu dicek dan diterapkan.
+1. Terapkan semua migrasi di `supabase/migrations/` secara berurutan. Di project `fokusbareng` kelima migrasi sudah diterapkan (dua migrasi 30 Nov diterapkan 30 Nov 2026 malam). Selama migrasi belum diterapkan, RPC dengan parameter baru gagal dan Rangkuman menampilkan "Belum tersimpan".
 2. Matikan **Confirm email** di Authentication > Sign In / Providers > Email. Kalau tetap aktif, pendaftaran tidak langsung masuk, dan pengiriman email bawaan Supabase dibatasi sehingga cepat habis.
 3. Isi `.env` (lihat `.env.example`).
 4. Project Free dijeda Supabase bila tidak ada aktivitas selama seminggu. Buka dasbor atau aplikasinya beberapa hari sebelum expo.
