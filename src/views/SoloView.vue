@@ -11,7 +11,7 @@ import AppSwitch from '@/components/ui/AppSwitch.vue'
 import { useIsDesktop } from '@/composables/useMediaQuery'
 import { useServerClock } from '@/composables/useServerClock'
 import { SOLO_RULES } from '@/config/gameRules'
-import { buildSegments, createSession, formatDuration, getPlanMs, getTechnique, summarizeSolo } from '@/domain/solo'
+import { END_REASON, buildSegments, createSession, formatDuration, getPlanMs, getTechnique, summarizeSolo } from '@/domain/solo'
 import { listSoloSessions } from '@/services'
 import { setSoloSession, soloStore } from '@/stores/soloStore'
 
@@ -32,6 +32,18 @@ const techniqueId = ref(SOLO_RULES.defaultTechniqueId)
 const blockMin = ref(SOLO_RULES.defaultBlockMin)
 const checkIn = ref(SOLO_RULES.checkInDefault)
 const responseSec = SOLO_RULES.checkIn.responseWindowMs / 1000
+const toleranceSec = SOLO_RULES.leaveTabToleranceMs / 1000
+
+const END_LABELS = {
+  [END_REASON.COMPLETED]: 'Selesai',
+  [END_REASON.MANUAL]: 'Diakhiri',
+  [END_REASON.MISSED_CHECKIN]: 'Lewat Check-In',
+  [END_REASON.LEFT_TAB]: 'Keluar tab',
+}
+// Sesi lama belum punya alasan berakhir
+function endLabel(entry) {
+  return END_LABELS[entry.endReason] ?? (entry.completed ? 'Selesai' : 'Dihentikan')
+}
 const pointsChip = `1 poin per ${SOLO_RULES.minutesPerPoint} mnt`
 
 const totalText = computed(() => formatDuration(getPlanMs(buildSegments(getTechnique(techniqueId.value), blockMin.value))))
@@ -43,7 +55,7 @@ const historyRows = computed(() =>
     name: getTechnique(entry.technique)?.name ?? entry.technique,
     meta: [
       dateFormat.format(entry.endedAt),
-      entry.completed ? 'Selesai' : 'Dihentikan',
+      endLabel(entry),
       entry.points > 0 ? `+${entry.points} poin` : null,
     ]
       .filter(Boolean)
@@ -169,7 +181,7 @@ onMounted(() => {
         <div class="solo__setting">
           <div class="solo__setting-text">
             <p id="checkin-setting" class="body-16-bold">Check-In acak</p>
-            <p id="checkin-setting-desc" class="caption-13-regular solo__muted">Jawab dalam {{ responseSec }} detik, sama seperti di Arena. Tanpa Check-In tidak ada poin.</p>
+            <p id="checkin-setting-desc" class="caption-13-regular solo__muted">Jawab dalam {{ responseSec }} detik, sama seperti di Arena. Keluar tab lebih dari {{ toleranceSec }} detik saat fokus menghentikan sesi. Tanpa Check-In tidak ada poin.</p>
           </div>
           <AppSwitch v-model="checkIn" labelledby="checkin-setting" describedby="checkin-setting-desc" />
         </div>

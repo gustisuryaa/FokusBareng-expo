@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { SOLO_RULES } from '../src/config/gameRules.js'
 import {
+  END_REASON,
   answerCheckIn,
   buildSegments,
   buildSoloEntry,
@@ -9,11 +10,15 @@ import {
   describeTechnique,
   formatDuration,
   getActiveCheckIn,
+  getAwayFocusMs,
   getCheckInWindows,
   getMissedCheckIn,
   getPlanMs,
   getPosition,
+  getStopPoint,
   getTechnique,
+  hideSession,
+  showSession,
   skipBreak,
   summarizeSolo,
 } from '../src/domain/solo.js'
@@ -89,7 +94,12 @@ describe('Check-In mandiri', () => {
   it('terlewat: dicatat tidak selesai, menit fokus sampai Check-In dibuka', () => {
     const at = first.deadline + 1
     expect(getMissedCheckIn(session, at)).toEqual(first)
-    expect(buildSoloEntry(session, first.openAt, false)).toMatchObject({ technique: 'block', focusMin: 4, completed: false })
+    expect(buildSoloEntry(session, first.openAt, END_REASON.MISSED_CHECKIN)).toMatchObject({
+      technique: 'block',
+      focusMin: 4,
+      completed: false,
+      endReason: 'missed_checkin',
+    })
   })
 
   it('dijawab: tidak aktif dan tidak terlewat', () => {
@@ -129,17 +139,115 @@ describe('poin', () => {
 
   it('entri sesi memuat status Check-In, bukan poin', () => {
     const session = createSession({ techniqueId: 'pomodoro', checkIn: true, now: START })
-    const entry = buildSoloEntry(session, START + 40 * MIN, false)
+    const entry = buildSoloEntry(session, START + 40 * MIN, END_REASON.MANUAL)
     expect(entry.checkIn).toBe(true)
     expect(entry).not.toHaveProperty('points')
+  })
+})
+
+describe('keluar tab', () => {
+  const SEC = 1000
+  const tolerance = SOLO_RULES.leaveTabToleranceMs
+  const fixed = () => 0
+  const fresh = createSession({ techniqueId: 'pomodoro', checkIn: true, now: START, random: fixed })
+  // Semua Check-In dianggap dijawab supaya yang diuji hanya aturan keluar tab
+  const withCheckIn = getCheckInWindows(fresh).reduce((session, window) => answerCheckIn(session, window.key), fresh)
+  const withoutCheckIn = createSession({ techniqueId: 'pomodoro', checkIn: false, now: START })
+
+  it('toleransi sama dengan Arena', () => {
+    expect(tolerance).toBe(10 * SEC)
+  })
+
+  it('kembali dalam toleransi saat Fokus: sesi lanjut', () => {
+    const hidden = hideSession(withCheckIn, START + 2 * MIN)
+    const back = START + 2 * MIN + tolerance
+    expect(getStopPoint(hidden, back)).toBeNull()
+    expect(getAwayFocusMs(hidden, back)).toBe(tolerance)
+    expect(showSession(hidden).hiddenAt).toBeNull()
+  })
+
+  it('lewat toleransi saat Fokus: berhenti, menit fokus dipotong di hiddenAt', () => {
+    const hidden = hideSession(withCheckIn, START + 2 * MIN)
+    const stop = getStopPoint(hidden, START + 7 * MIN)
+    expect(stop).toEqual({ at: START + 2 * MIN, reason: END_REASON.LEFT_TAB })
+    expect(buildSoloEntry(hidden, stop.at, stop.reason)).toMatchObject({ focusMin: 2, endReason: 'left_tab', completed: false })
+  })
+
+  it('keluar tab lebih dulu daripada Check-In terlewat: alasan keluar tab', () => {
+    const [first] = getCheckInWindows(fresh)
+    const hidden = hideSession(fresh, START + MIN)
+    expect(getStopPoint(hidden, first.deadline + 1)).toMatchObject({ at: START + MIN, reason: END_REASON.LEFT_TAB })
+  })
+
+  it('pindah tab saat Istirahat: tidak berhenti', () => {
+    const hidden = hideSession(withCheckIn, START + 26 * MIN)
+    expect(getStopPoint(hidden, START + 29 * MIN)).toBeNull()
+    expect(getAwayFocusMs(hidden, START + 29 * MIN)).toBe(0)
+  })
+
+  it('masih di luar tab saat Fokus berikutnya mulai: dipotong di awal Fokus itu', () => {
+    const hidden = hideSession(withCheckIn, START + 26 * MIN)
+    const stop = getStopPoint(hidden, START + 31 * MIN)
+    expect(stop).toEqual({ at: START + 30 * MIN, reason: END_REASON.LEFT_TAB })
+    expect(buildSoloEntry(hidden, stop.at, stop.reason).focusMin).toBe(25)
+  })
+
+  it('tanpa Check-In: hanya peringatan, kecuali sesi dibuka lagi setelah tab ditutup', () => {
+    const hidden = hideSession(withoutCheckIn, START + 2 * MIN)
+    expect(getStopPoint(hidden, START + 10 * MIN)).toBeNull()
+    expect(getStopPoint(hidden, START + 10 * MIN, { strict: true })).toMatchObject({ at: START + 2 * MIN })
+  })
+
+  it('hiddenAt pertama tidak tertimpa', () => {
+    const hidden = hideSession(hideSession(withCheckIn, START + MIN), START + 3 * MIN)
+    expect(hidden.hiddenAt).toBe(START + MIN)
+  })
+})
+
+describe('soloStore', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.resetModules()
+  })
+
+  // Lingkungan tes tanpa peramban, jadi localStorage diganti tiruan sederhana
+  async function loadStore(saved = {}) {
+    const data = new Map(Object.entries(saved))
+    vi.stubGlobal('localStorage', {
+      getItem: (key) => data.get(key) ?? null,
+      setItem: (key, value) => data.set(key, value),
+      removeItem: (key) => data.delete(key),
+    })
+    vi.stubGlobal('window', { addEventListener: () => {} })
+    return { data, store: await import('../src/stores/soloStore.js') }
+  }
+
+  it('simpan dan baca hiddenAt lewat localStorage', async () => {
+    const { data, store } = await loadStore()
+    const session = hideSession(createSession({ techniqueId: 'block', blockMin: 15, checkIn: true, now: START }), START + MIN)
+    store.setSoloSession(session)
+    const [key] = data.keys()
+
+    vi.resetModules()
+    const reloaded = await loadStore(Object.fromEntries(data))
+    expect(reloaded.store.soloStore.session.hiddenAt).toBe(START + MIN)
+    reloaded.store.setSoloSession(null)
+    expect(reloaded.data.has(key)).toBe(false)
+  })
+
+  it('setiap tab punya penanda sendiri', async () => {
+    const first = (await loadStore()).store.TAB_ID
+    vi.resetModules()
+    const second = (await loadStore()).store.TAB_ID
+    expect(first).not.toBe(second)
   })
 })
 
 describe('riwayat', () => {
   it('menit fokus tidak menghitung istirahat', () => {
     const session = createSession({ techniqueId: 'pomodoro', checkIn: false, now: START })
-    expect(buildSoloEntry(session, START + 40 * MIN, false).focusMin).toBe(35)
-    expect(buildSoloEntry(session, START + 115 * MIN, true).focusMin).toBe(100)
+    expect(buildSoloEntry(session, START + 40 * MIN, END_REASON.MANUAL).focusMin).toBe(35)
+    expect(buildSoloEntry(session, START + 115 * MIN, END_REASON.COMPLETED)).toMatchObject({ focusMin: 100, completed: true })
   })
 
   it('Hari ini, Minggu ini, dan Sesi selesai', () => {

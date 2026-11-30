@@ -7,6 +7,14 @@ const MINUTE = 60_000
 
 export const SEGMENT = Object.freeze({ FOCUS: 'focus', BREAK: 'break' })
 
+// Alasan sesi berakhir, ditampilkan di riwayat
+export const END_REASON = Object.freeze({
+  COMPLETED: 'completed',
+  MANUAL: 'manual',
+  MISSED_CHECKIN: 'missed_checkin',
+  LEFT_TAB: 'left_tab',
+})
+
 export function getTechnique(id) {
   return SOLO_RULES.techniques.find((technique) => technique.id === id) ?? null
 }
@@ -64,6 +72,8 @@ export function createSession({ techniqueId, blockMin, checkIn, now, random = Ma
     checkIn: Boolean(checkIn),
     segments,
     startedAt: now,
+    // Diisi saat tab tersembunyi, dikosongkan lagi saat kembali
+    hiddenAt: null,
     // Waktu mulai segmen yang bergeser (misalnya istirahat dilewati). Segmen lain mulai saat sebelumnya habis.
     starts: { 0: now },
     checkIns,
@@ -137,6 +147,46 @@ export function answerCheckIn(session, key) {
   return { ...session, answered: { ...session.answered, [key]: true } }
 }
 
+// Lama waktu Fokus (bukan Istirahat) di antara from dan to
+export function getFocusOverlapMs(session, from, to) {
+  return getTimeline(session)
+    .filter((item) => item.kind === SEGMENT.FOCUS)
+    .reduce((sum, item) => sum + Math.max(0, Math.min(item.endAt, to) - Math.max(item.startAt, from)), 0)
+}
+
+// Waktu Fokus yang terlewat selama tab tersembunyi. Istirahat tidak dihitung.
+export function getAwayFocusMs(session, now) {
+  return session.hiddenAt == null ? 0 : getFocusOverlapMs(session, session.hiddenAt, now)
+}
+
+// Titik potong karena keluar tab: hiddenAt, atau awal Fokus berikutnya bila tab ditinggal saat Istirahat.
+// strict = true saat sesi dibuka lagi setelah tab ditutup atau dimuat ulang, berlaku juga tanpa Check-In.
+export function getLeaveCut(session, now, { strict = false } = {}) {
+  if (session.hiddenAt == null || !(session.checkIn || strict)) return null
+  if (getAwayFocusMs(session, now) <= SOLO_RULES.leaveTabToleranceMs) return null
+  const focus = getTimeline(session).find((item) => item.kind === SEGMENT.FOCUS && item.endAt > session.hiddenAt)
+  return Math.max(session.hiddenAt, focus.startAt)
+}
+
+// Sesi berhenti di titik paling awal: Check-In terlewat atau keluar tab terlalu lama. null = sesi lanjut.
+export function getStopPoint(session, now, options) {
+  const missed = getMissedCheckIn(session, now)
+  const leftAt = getLeaveCut(session, now, options)
+  const stops = [
+    missed && { at: missed.openAt, reason: END_REASON.MISSED_CHECKIN, window: missed },
+    leftAt !== null && { at: leftAt, reason: END_REASON.LEFT_TAB },
+  ].filter(Boolean)
+  return stops.sort((a, b) => a.at - b.at)[0] ?? null
+}
+
+export function hideSession(session, at) {
+  return session.hiddenAt == null ? { ...session, hiddenAt: at } : session
+}
+
+export function showSession(session) {
+  return { ...session, hiddenAt: null }
+}
+
 // Menit fokus yang benar-benar dijalani sampai waktu at
 export function getFocusMs(session, at) {
   return getTimeline(session)
@@ -151,13 +201,14 @@ export function calcSoloPoints(focusMin, checkIn) {
 }
 
 // Isi sesi mandiri yang dikirim ke services. Poin tidak ikut: server yang menghitung.
-export function buildSoloEntry(session, endedAt, completed) {
+export function buildSoloEntry(session, endedAt, endReason) {
   return {
     technique: session.techniqueId,
     focusMin: Math.floor(getFocusMs(session, endedAt) / MINUTE),
     startedAt: session.startedAt,
     endedAt,
-    completed,
+    completed: endReason === END_REASON.COMPLETED,
+    endReason,
     checkIn: session.checkIn,
   }
 }
