@@ -5,6 +5,8 @@ Web app untuk **belajar bersama** dengan konsep **Adu Fokus 1v1 real-time**, dib
 Proyek kelompok **E-Duel** untuk mata kuliah Pengembangan Aplikasi Berbasis Web (SIF302) dan expo Manajemen Pengembangan Teknologi Informasi (MPTI), Informatika FTI UII, semester gasal 2026/2027.
 
 > Masih dalam pengembangan.
+>
+> ![Landing page FokusBareng](docs/screenshots/landing.png)
 
 ![Landing page FokusBareng: hero "Fokus bareng teman. Yang lengah duluan, kalah." dengan pratinjau Arena di tablet dan Check-In di ponsel](docs/screenshots/landing.png)
 
