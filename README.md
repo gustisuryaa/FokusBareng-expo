@@ -6,6 +6,8 @@ Proyek kelompok **E-Duel** untuk mata kuliah Pengembangan Aplikasi Berbasis Web 
 
 > Masih dalam pengembangan.
 
+![Landing page FokusBareng: hero "Fokus bareng teman. Yang lengah duluan, kalah." dengan pratinjau Arena di tablet dan Check-In di ponsel](docs/screenshots/landing.png)
+
 ## Permasalahan
 
 - Mahasiswa sering menunda belajar karena mudah terdistraksi ponsel.
