@@ -84,7 +84,7 @@ Galat membawa kode `ERROR_CODES` di kolom HINT, lalu diterjemahkan oleh `src/ser
 
 `privat.nilai_battle` dan `privat.kekalahan` adalah port langsung dari `evaluateBattle` dan `findLoss` di `src/domain/referee.js`.
 
-- `supabase/tests/uji-wasit.mjs` membandingkan keduanya pada room acak. Hasil uji 29 Nov 2026: **sama di 2400 titik waktu**.
+- `supabase/tests/uji-wasit.mjs` membandingkan keduanya pada room acak. Hasil uji 1 Des 2026: **sama di 2400 titik waktu**, 19 uji lolos.
 - Bila aturan wasit diubah, ubah keduanya, lalu jalankan uji itu.
 
 ## 7. Pengaturan project
