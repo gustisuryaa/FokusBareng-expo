@@ -160,7 +160,8 @@ function tierBadgeSize(tierId) {
         >
           {{ mobileMenuOpen ? 'Tutup' : 'Menu' }}
         </button>
-        <RouterLink :to="{ name: 'login' }" class="landing__pill landing__pill--secondary body-14-semibold">Masuk</RouterLink>
+        <!-- Di ponsel Masuk pindah ke Menu supaya header muat di lebar 360 px -->
+        <RouterLink :to="{ name: 'login' }" class="landing__pill landing__pill--secondary body-14-semibold only-desktop">Masuk</RouterLink>
         <RouterLink :to="{ name: 'register' }" class="landing__pill landing__pill--primary body-14-semibold">Daftar</RouterLink>
       </nav>
     </header>
@@ -181,6 +182,7 @@ function tierBadgeSize(tierId) {
       >
         {{ section.label }}
       </a>
+      <RouterLink :to="{ name: 'login' }" class="landing__mobile-link body-16-semibold">Masuk</RouterLink>
     </nav>
 
     <main id="main-content">
@@ -396,11 +398,12 @@ function tierBadgeSize(tierId) {
   color: var(--accent-jawara);
 }
 
+/* Jarak dan padding header dirapatkan di ponsel supaya tetap muat di lebar 320 px; dikembalikan di desktop */
 .landing__nav {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-12);
+  gap: var(--space-8);
   padding: var(--space-16) var(--landing-gutter);
   background-color: var(--bg-base);
 }
@@ -416,7 +419,11 @@ function tierBadgeSize(tierId) {
 .landing__nav-actions {
   display: flex;
   align-items: center;
-  gap: var(--space-8);
+  gap: var(--space-4);
+}
+
+.landing__nav-actions .landing__pill {
+  padding-inline: var(--space-12);
 }
 
 .landing__links {
@@ -1041,6 +1048,18 @@ function tierBadgeSize(tierId) {
   .landing__nav,
   .landing__footer {
     padding-inline: max(var(--space-40), calc((100% - 1360px) / 2));
+  }
+
+  .landing__nav {
+    gap: var(--space-12);
+  }
+
+  .landing__nav-actions {
+    gap: var(--space-8);
+  }
+
+  .landing__nav-actions .landing__pill {
+    padding-inline: var(--space-16);
   }
 
   /* Menempel hanya di desktop, tempat indikator tab terlihat; di ponsel tidak memakan layar */
