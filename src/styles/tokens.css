@@ -138,7 +138,7 @@
   /* Sedikit melewati target lalu kembali: cap keputusan wasit dan lencana Jawara di Landing */
   --ease-stamp: cubic-bezier(0.34, 1.56, 0.64, 1);
   /* Header Landing yang menempel (desktop): frosted, latar tetap pekat supaya teks navigasi kontras */
-  --nav-frost-bg: color-mix(in srgb, var(--bg-base) 72%, transparent);
+  --nav-frost-bg: color-mix(in srgb, var(--bg-base) 65%, transparent);
   --nav-frost-blur: 20px;
   /* Garis progres gulir di Landing */
   --progress-height: 3px;
