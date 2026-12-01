@@ -143,6 +143,10 @@ export function listenRoom(roomId, callback) {
 
 // Belajar Mandiri
 
+export async function startSoloSession(options) {
+  return ops.startSoloSession(requireUid(), options)
+}
+
 export async function saveSoloSession(entry) {
   return ops.saveSoloSession(requireUid(), entry)
 }

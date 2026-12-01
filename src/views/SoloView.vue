@@ -12,7 +12,8 @@ import { useIsDesktop } from '@/composables/useMediaQuery'
 import { useServerClock } from '@/composables/useServerClock'
 import { SOLO_RULES } from '@/config/gameRules'
 import { END_REASON, buildSegments, createSession, formatDuration, getPlanMs, getTechnique, summarizeSolo } from '@/domain/solo'
-import { listSoloSessions } from '@/services'
+import { showToast } from '@/composables/useToast'
+import { listSoloSessions, startSoloSession } from '@/services'
 import { setSoloSession, soloStore } from '@/stores/soloStore'
 
 defineProps({
@@ -21,7 +22,7 @@ defineProps({
 
 const router = useRouter()
 const isDesktop = useIsDesktop()
-const { now, read } = useServerClock()
+const { now } = useServerClock()
 
 const entries = ref({})
 const loading = ref(true)
@@ -64,9 +65,22 @@ const historyRows = computed(() =>
   })),
 )
 
-function startSession() {
-  setSoloSession(createSession({ techniqueId: techniqueId.value, blockMin: blockMin.value, checkIn: checkIn.value, now: read() }))
-  router.push({ name: 'solo-session' })
+const starting = ref(false)
+
+async function startSession() {
+  if (starting.value) return
+  starting.value = true
+  try {
+    const { id, startedAt } = await startSoloSession({ technique: techniqueId.value, checkIn: checkIn.value })
+    setSoloSession(
+      createSession({ id, techniqueId: techniqueId.value, blockMin: blockMin.value, checkIn: checkIn.value, now: startedAt }),
+    )
+    router.push({ name: 'solo-session' })
+  } catch {
+    showToast('Sesi gagal dimulai. Coba lagi.')
+  } finally {
+    starting.value = false
+  }
 }
 
 async function loadHistory() {
@@ -199,7 +213,7 @@ onMounted(() => {
             </span>
             <span class="body-14-semibold d-heading-24">{{ totalText }}</span>
           </p>
-          <AppButton class="solo__start" @click="startSession">Mulai sesi</AppButton>
+          <AppButton class="solo__start" :disabled="starting" @click="startSession">Mulai sesi</AppButton>
         </div>
       </section>
     </main>

@@ -68,34 +68,53 @@ export function getProfile(uid) {
 // Selisih jam perangkat yang ditoleransi (sama dengan 5 detik di SQL)
 const SOLO_CLOCK_TOLERANCE_MS = 5000
 
-// Cermin simpan_sesi_mandiri: poin dihitung di sini, bukan dikirim klien
+// Cermin mulai_sesi_mandiri: satu sesi berjalan per pengguna, sesi baru menggantikan yang lama
+export function startSoloSession(uid, { technique, checkIn } = {}) {
+  const user = state.db.users[uid]
+  if (!SOLO_RULES.techniques.some((item) => item.id === technique) || typeof checkIn !== 'boolean') {
+    fail(ERROR_CODES.INVALID_ARGUMENT, 'Data sesi tidak valid.')
+  }
+  const session = { id: randomId(), technique, checkIn, startedAt: now() }
+  user.soloActive = session
+  commit()
+  return { id: session.id, startedAt: session.startedAt }
+}
+
+// Cermin simpan_sesi_mandiri: teknik, Check-In, dan waktu mulai diambil dari sesi berjalan
 export function saveSoloSession(uid, entry) {
   const user = state.db.users[uid]
-  const elapsedMin = Math.floor((entry?.endedAt - entry?.startedAt) / 60_000)
-  const overlaps = Object.values(user?.solo ?? {}).some(
-    (other) => other.startedAt < entry?.endedAt && other.endedAt > entry?.startedAt,
-  )
+  if (user?.solo?.[entry?.id]) return entry.id
+  const active = user?.soloActive
+  if (!active || active.id !== entry?.id) {
+    fail(ERROR_CODES.INVALID_ARGUMENT, 'Sesi tidak ditemukan atau sudah diganti sesi baru.')
+  }
   const valid =
-    SOLO_RULES.techniques.some((technique) => technique.id === entry?.technique) &&
     Number.isInteger(entry.focusMin) &&
-    entry.focusMin >= 0 &&
+    entry.focusMin >= 1 &&
     entry.focusMin <= SOLO_RULES.maxFocusMin &&
-    entry.focusMin <= elapsedMin &&
-    entry.endedAt <= now() &&
-    entry.startedAt >= (user?.profile?.createdAt ?? 0) - SOLO_CLOCK_TOLERANCE_MS &&
-    !overlaps &&
-    typeof entry.checkIn === 'boolean' &&
+    Number.isFinite(entry.endedAt) &&
+    entry.endedAt >= active.startedAt &&
+    entry.endedAt <= now() + SOLO_CLOCK_TOLERANCE_MS &&
+    entry.focusMin <= Math.floor((entry.endedAt - active.startedAt) / 60_000) &&
     Object.values(END_REASON).includes(entry.endReason) &&
     entry.completed === (entry.endReason === END_REASON.COMPLETED) &&
-    // Check-In hanya bisa terlewat bila Check-In aktif
-    (entry.endReason !== END_REASON.MISSED_CHECKIN || entry.checkIn)
+    (entry.endReason !== END_REASON.MISSED_CHECKIN || active.checkIn)
   if (!valid) fail(ERROR_CODES.INVALID_ARGUMENT, 'Data sesi tidak valid.')
 
-  const id = randomId()
-  const points = calcSoloPoints(entry.focusMin, entry.checkIn)
-  user.solo = { ...user.solo, [id]: { ...entry, points } }
+  const saved = {
+    technique: active.technique,
+    focusMin: entry.focusMin,
+    startedAt: active.startedAt,
+    endedAt: entry.endedAt,
+    completed: entry.completed,
+    endReason: entry.endReason,
+    checkIn: active.checkIn,
+    points: calcSoloPoints(entry.focusMin, active.checkIn),
+  }
+  user.solo = { ...user.solo, [active.id]: saved }
+  user.soloActive = null
   commit()
-  return id
+  return active.id
 }
 
 export function listSoloSessions(uid) {

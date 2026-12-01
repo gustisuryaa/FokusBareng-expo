@@ -29,6 +29,7 @@ export const {
   listenRoom,
   getServerOffset,
   onConnectionChange,
+  startSoloSession,
   saveSoloSession,
   listSoloSessions,
 } = services

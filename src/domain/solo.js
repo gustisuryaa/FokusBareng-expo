@@ -54,7 +54,8 @@ export function formatDuration(ms) {
   return minutes === 0 ? `${hours} jam` : `${hours} jam ${minutes} mnt`
 }
 
-export function createSession({ techniqueId, blockMin, checkIn, now, random = Math.random }) {
+// id dan now berasal dari mulai_sesi_mandiri, jadi waktu mulai sesi tercatat di server
+export function createSession({ id = null, techniqueId, blockMin, checkIn, now, random = Math.random }) {
   const technique = getTechnique(techniqueId)
   if (!technique) throw new Error(`Teknik tidak dikenal: ${techniqueId}`)
   const segments = buildSegments(technique, blockMin)
@@ -67,6 +68,7 @@ export function createSession({ techniqueId, blockMin, checkIn, now, random = Ma
     })
   }
   return {
+    id,
     techniqueId,
     blockMin: technique.focusMin === null ? blockMin : null,
     checkIn: Boolean(checkIn),
@@ -203,6 +205,7 @@ export function calcSoloPoints(focusMin, checkIn) {
 // Isi sesi mandiri yang dikirim ke services. Poin tidak ikut: server yang menghitung.
 export function buildSoloEntry(session, endedAt, endReason) {
   return {
+    id: session.id,
     technique: session.techniqueId,
     focusMin: Math.floor(getFocusMs(session, endedAt) / MINUTE),
     startedAt: session.startedAt,

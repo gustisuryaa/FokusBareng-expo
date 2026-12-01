@@ -162,13 +162,26 @@ describe('mock services', () => {
 
   it('13. poin satu room hanya sekali dan cocok dengan hasil; profil menghitung gelar', () => {
     const roomId = startedRoom()
-    time += 5 * 60_000
+    const { battle, meta } = state.db.rooms[roomId]
+    // Keluar tepat setelah Check-In pertama dibuka, saat jendela menjawab masih terbuka
+    time = battle.startedAt + battle.checkIns[0].offsetMs + 1_000
+    const focusMin = Math.floor((time - battle.startedAt) / 60_000)
+    const win = Math.floor((30 * focusMin) / meta.durationMin)
+    const lose = Math.floor((5 * focusMin) / meta.durationMin)
     ops.forfeit(GUEST, roomId)
-    expect(ops.applyPoints(HOST, roomId)).toMatchObject({ delta: 30, outcome: 'win', focusMin: 5, opponentName: 'Naufal' })
+    expect(ops.applyPoints(HOST, roomId)).toMatchObject({ delta: win, outcome: 'win', focusMin, opponentName: 'Naufal' })
     expect(code(() => ops.applyPoints(HOST, roomId))).toBe('already-exists')
     ops.applyPoints(GUEST, roomId)
-    expect(ops.getProfile(HOST)).toMatchObject({ points: 30, tier: 'teralihkan', wins: 1, totalFocusMin: 5 })
-    expect(ops.getProfile(GUEST)).toMatchObject({ points: 5, losses: 1 })
+    expect(ops.getProfile(HOST)).toMatchObject({ points: win, tier: 'teralihkan', wins: 1, totalFocusMin: focusMin })
+    expect(ops.getProfile(GUEST)).toMatchObject({ points: lose, losses: 1 })
+  })
+
+  it('keluar sebelum Check-In pertama dibuka: tanpa poin', () => {
+    const roomId = startedRoom()
+    time += 60_000
+    ops.forfeit(GUEST, roomId)
+    expect(ops.applyPoints(HOST, roomId)).toMatchObject({ delta: 0, outcome: 'win' })
+    expect(ops.applyPoints(GUEST, roomId)).toMatchObject({ delta: 0, outcome: 'loss' })
   })
 
   it('mode demo: durasi 3 menit dan tanpa poin', () => {
@@ -189,57 +202,58 @@ describe('mock services', () => {
 
 describe('Belajar Mandiri (mock)', () => {
   const MIN = 60_000
-  const makeEntry = (overrides = {}) => ({
-    technique: 'pomodoro',
+  const start = (options = {}) => ops.startSoloSession(HOST, { technique: 'pomodoro', checkIn: true, ...options })
+  const makeEntry = (id, overrides = {}) => ({
+    id,
     focusMin: 27,
-    startedAt: time - 30 * MIN,
     endedAt: time,
     completed: false,
     endReason: 'manual',
-    checkIn: true,
     ...overrides,
   })
 
-  beforeEach(() => {
-    time += 5 * 60 * MIN // akun dibuat 5 jam lalu
-  })
-
-  it('menyimpan sesi milik sendiri dan menolak menit fokus yang mustahil', () => {
-    const entry = makeEntry()
-    const id = ops.saveSoloSession(HOST, entry)
-    expect(ops.listSoloSessions(HOST)).toEqual({ [id]: { ...entry, points: 5 } })
+  it('waktu mulai, teknik, dan Check-In diambil dari sesi berjalan, bukan dari klien', () => {
+    const { id, startedAt } = start()
+    time += 30 * MIN
+    ops.saveSoloSession(HOST, makeEntry(id, { technique: 'block', checkIn: false, startedAt: startedAt - 600 * MIN }))
+    expect(ops.listSoloSessions(HOST)[id]).toMatchObject({ technique: 'pomodoro', checkIn: true, startedAt, points: 5 })
     expect(ops.listSoloSessions(GUEST)).toEqual({})
-    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 90 * MIN, endedAt: time - 60 * MIN, focusMin: 40 })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
-    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ technique: 'lain' })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
-    const free = { startedAt: time - 200 * MIN, endedAt: time - 170 * MIN }
-    // Alasan berakhir harus dikenal dan sesuai dengan completed serta Check-In
-    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ ...free, endReason: 'lain' })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
-    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ ...free, endReason: 'completed' })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
-    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ ...free, endReason: 'missed_checkin', checkIn: false })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
-    // Rentang waktu yang sama diterima bila alasannya sah, jadi tolakan di atas bukan karena tumpang tindih
-    expect(ops.saveSoloSession(HOST, makeEntry({ ...free, endReason: 'left_tab', checkIn: false }))).toBeTruthy()
   })
 
-  it('1 poin per 5 menit fokus, dibulatkan ke bawah; tanpa Check-In tidak ada poin', () => {
-    const withCheckIn = ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 60 * MIN, endedAt: time - 30 * MIN, focusMin: 29 }))
-    const withoutCheckIn = ops.saveSoloSession(HOST, makeEntry({ checkIn: false }))
-    const list = ops.listSoloSessions(HOST)
-    expect(list[withCheckIn].points).toBe(5)
-    expect(list[withoutCheckIn].points).toBe(0)
+  it('menolak menit fokus melebihi waktu sejak sesi dimulai di server', () => {
+    const { id } = start()
+    time += 10 * MIN
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry(id, { focusMin: 11 })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry(id, { focusMin: 5, endedAt: time + 60 * MIN })))).toBe(ERROR_CODES.INVALID_ARGUMENT)
+    expect(ops.saveSoloSession(HOST, makeEntry(id, { focusMin: 10 }))).toBe(id)
   })
 
-  it('poin solo ikut ke total poin profil', () => {
-    ops.saveSoloSession(HOST, makeEntry())
+  it('sesi baru membatalkan sesi lama, jadi sesi tidak bisa berjalan paralel', () => {
+    const first = start()
+    const second = start()
+    time += 30 * MIN
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry(first.id)))).toBe(ERROR_CODES.INVALID_ARGUMENT)
+    expect(ops.saveSoloSession(HOST, makeEntry(second.id))).toBe(second.id)
+  })
+
+  it('simpan ulang sesi yang sama tidak menggandakan poin', () => {
+    const { id } = start()
+    time += 30 * MIN
+    ops.saveSoloSession(HOST, makeEntry(id))
+    expect(ops.saveSoloSession(HOST, makeEntry(id))).toBe(id)
     expect(ops.getProfile(HOST)).toMatchObject({ points: 5, soloPoints: 5, tier: 'teralihkan' })
   })
 
-  it('menolak sesi tumpang tindih, sebelum akun dibuat, dan melebihi batas menit', () => {
-    ops.saveSoloSession(HOST, makeEntry())
+  it('tanpa Check-In tidak ada poin, dan alasan berakhir harus sesuai', () => {
+    const { id } = start({ checkIn: false })
+    time += 30 * MIN
     const invalid = ERROR_CODES.INVALID_ARGUMENT
-    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 20 * MIN, endedAt: time - 10 * MIN, focusMin: 10 })))).toBe(invalid)
-    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 6 * 60 * MIN, endedAt: time - 5 * 60 * MIN - 30 * MIN, focusMin: 20 })))).toBe(invalid)
-    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 4 * 60 * MIN, endedAt: time - 2 * 60 * MIN, focusMin: 101 })))).toBe(invalid)
-    expect(code(() => ops.saveSoloSession(HOST, makeEntry({ startedAt: time - 4 * 60 * MIN, endedAt: time - 3 * 60 * MIN, focusMin: 20, checkIn: undefined })))).toBe(invalid)
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry(id, { endReason: 'missed_checkin' })))).toBe(invalid)
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry(id, { endReason: 'completed' })))).toBe(invalid)
+    expect(code(() => ops.saveSoloSession(HOST, makeEntry(id, { endReason: 'lain' })))).toBe(invalid)
+    expect(code(() => start({ technique: 'lain' }))).toBe(invalid)
+    ops.saveSoloSession(HOST, makeEntry(id, { endReason: 'left_tab' }))
+    expect(ops.listSoloSessions(HOST)[id].points).toBe(0)
   })
 })
 

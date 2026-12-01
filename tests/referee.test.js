@@ -234,21 +234,29 @@ describe('Notes, poin, dan Lobi', () => {
     expect(mergeReadableNotes(null, all, HOST)).toBeNull()
   })
 
-  it('13. nilai poin cocok dengan hasil', () => {
+  it('13. nilai poin cocok dengan hasil, sebanding menit berjalan', () => {
     const at = START + 10 * 60_000 + 30_000
     const room = runningRoom({ result: { outcome: 'win', reason: 'forfeit', winnerUid: HOST, loserUid: GUEST, at } })
     expect(buildHistoryEntry(room, HOST, 'Naufal', at + 1)).toEqual({
-      delta: NORMAL_RULES.points.win,
+      delta: Math.floor((NORMAL_RULES.points.win * 10) / 25),
       outcome: 'win',
       focusMin: 10,
       opponentName: 'Naufal',
       at: at + 1,
     })
-    expect(buildHistoryEntry(room, GUEST, 'Gusti', at + 1)).toMatchObject({ delta: NORMAL_RULES.points.lose, outcome: 'loss' })
+    expect(buildHistoryEntry(room, GUEST, 'Gusti', at + 1)).toMatchObject({ delta: Math.floor((NORMAL_RULES.points.lose * 10) / 25), outcome: 'loss' })
     const draw = runningRoom({ result: { outcome: 'draw', reason: 'timeup', at: END } })
     expect(buildHistoryEntry(draw, GUEST, 'Gusti', END)).toMatchObject({ delta: NORMAL_RULES.points.draw, outcome: 'draw', focusMin: 25 })
     const lateDraw = runningRoom({ result: { outcome: 'draw', reason: 'timeup', at: END + 90_000 } })
     expect(buildHistoryEntry(lateDraw, GUEST, 'Gusti', END + 90_000).focusMin).toBe(25)
+  })
+
+  it('13b. battle yang berakhir sebelum Check-In pertama dibuka tidak berpoin', () => {
+    const early = runningRoom({ result: { outcome: 'win', reason: 'forfeit', winnerUid: HOST, loserUid: GUEST, at: T0 - 1 } })
+    expect(buildHistoryEntry(early, HOST, 'Naufal', T0)).toMatchObject({ delta: 0, outcome: 'win' })
+    expect(buildHistoryEntry(early, GUEST, 'Gusti', T0)).toMatchObject({ delta: 0, outcome: 'loss' })
+    const atOpen = runningRoom({ result: { outcome: 'draw', reason: 'disconnect', at: T0 } })
+    expect(buildHistoryEntry(atOpen, HOST, 'Naufal', T0).delta).toBe(Math.floor((NORMAL_RULES.points.draw * 4) / 25))
   })
 
   it('14. orang ketiga tidak bisa masuk room berisi 2 orang', () => {

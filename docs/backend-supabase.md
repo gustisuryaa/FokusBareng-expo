@@ -25,6 +25,7 @@ Turunan skema MySQL `docs/erd/v2` dengan tiga tambahan yang dibutuhkan aplikasi.
 | `respons_check_in` | Waktu jawaban | Sama, FK komposit ke `peserta_room` |
 | `kehadiran` | Detak terakhir dan status online | **Baru.** Pengganti presence Firebase |
 | `sesi_mandiri` | Sesi Belajar Mandiri | Tambah `check_in_aktif`, `poin_didapat`, `alasan_berakhir` (30 Nov) |
+| `sesi_mandiri_berjalan` | Sesi yang sedang berjalan, satu per pengguna | Baru 1 Des, tanpa akses langsung |
 
 Kendala penting:
 
@@ -72,7 +73,8 @@ Kendala penting:
 | `forfeit` | `keluar_battle` | Keluar Arena = kalah |
 | `claimResult` | `klaim_hasil` | Server menilai sendiri; isi klaim klien diabaikan |
 | `applyPoints` | `poin_room` | Poin sudah ditulis server saat hasil |
-| `saveSoloSession` | `simpan_sesi_mandiri` | Poin dihitung server; `p_alasan` wajib sesuai `p_penuh` dan Check-In |
+| `startSoloSession` | `mulai_sesi_mandiri` | Waktu mulai, teknik, Check-In dicatat server; sesi baru membatalkan yang lama (1 Des) |
+| `saveSoloSession` | `simpan_sesi_mandiri` | `p_id` dari `mulai_sesi_mandiri`; poin dihitung server; `p_alasan` wajib sesuai `p_penuh` dan Check-In; simpan ulang aman |
 | `listSoloSessions` | `daftar_sesi_mandiri` | |
 | `getServerOffset` | `waktu_server` | Selisih jam dihitung dengan waktu pulang-pergi |
 
@@ -87,7 +89,7 @@ Galat membawa kode `ERROR_CODES` di kolom HINT, lalu diterjemahkan oleh `src/ser
 
 ## 7. Pengaturan project
 
-1. Terapkan semua migrasi di `supabase/migrations/` secara berurutan. Di project `fokusbareng` kelima migrasi sudah diterapkan (dua migrasi 30 Nov diterapkan 30 Nov 2026 malam). Selama migrasi belum diterapkan, RPC dengan parameter baru gagal dan Rangkuman menampilkan "Belum tersimpan".
+1. Terapkan semua migrasi di `supabase/migrations/` secara berurutan. Di project `fokusbareng` ketujuh migrasi sudah diterapkan (dua migrasi 1 Des, `sesi_mulai_server` dan `poin_sebanding`, diterapkan 1 Des 2026). Selama migrasi belum diterapkan, RPC dengan parameter baru gagal dan Rangkuman menampilkan "Belum tersimpan".
 2. Matikan **Confirm email** di Authentication > Sign In / Providers > Email. Kalau tetap aktif, pendaftaran tidak langsung masuk, dan pengiriman email bawaan Supabase dibatasi sehingga cepat habis.
 3. Isi `.env` (lihat `.env.example`).
 4. Project Free dijeda Supabase bila tidak ada aktivitas selama seminggu. Buka dasbor atau aplikasinya beberapa hari sebelum expo.

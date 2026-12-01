@@ -290,15 +290,24 @@ export function mergeReadableNotes(room, notesByUid, readerUid) {
 const DELTA_KEY = Object.freeze({ win: 'win', draw: 'draw', loss: 'lose' })
 
 // Isi users/{uid}/history/{roomId}. now = waktu server saat ditulis.
+// Anti farming (diputuskan 1 Des 2026, opsi C): battle yang berakhir sebelum Check-In pertama dibuka
+// tidak berpoin; selebihnya poin penuh dikali menit berjalan dibagi durasi, dibulatkan ke bawah.
+export function calcBattlePoints(room, outcome, focusMin) {
+  const base = getRoomRules(room).points[DELTA_KEY[outcome]]
+  const firstCheckIn = getCheckInWindows(room)[0]
+  if (!firstCheckIn || room.result.at < firstCheckIn.openAt) return 0
+  return Math.floor((base * focusMin) / room.meta.durationMin)
+}
+
 export function buildHistoryEntry(room, uid, opponentName, now) {
   const outcome = getOutcomeFor(room, uid)
   if (!outcome) return null
-  const rules = getRoomRules(room)
+  // Dibatasi sampai akhir timer supaya hasil timeup yang ditulis terlambat tidak menambah menit
+  const focusMin = Math.floor((Math.min(room.result.at, getBattleEnd(room)) - room.battle.startedAt) / 60_000)
   return {
-    delta: rules.points[DELTA_KEY[outcome]],
+    delta: calcBattlePoints(room, outcome, focusMin),
     outcome,
-    // Dibatasi sampai akhir timer supaya hasil timeup yang ditulis terlambat tidak menambah menit
-    focusMin: Math.floor((Math.min(room.result.at, getBattleEnd(room)) - room.battle.startedAt) / 60_000),
+    focusMin,
     opponentName,
     at: now,
   }

@@ -87,6 +87,8 @@ await as(A, 'detak_kehadiran', [id, true])
 await as(B, 'detak_kehadiran', [id, true])
 await expectHint(as(A, 'klaim_hasil', [id]), 'permission-denied'); ok('klaim sebelum waktunya ditolak')
 
+// Battle sudah berjalan 6 dari 15 menit saat B keluar
+await q("update room set waktu_mulai = waktu_mulai - interval '6 minutes' where id_room = $1", [id])
 await as(B, 'keluar_battle', [id])
 await expectHint(as(B, 'keluar_battle', [id]), 'already-exists')
 const roomA = await as(A, 'ambil_room', [id])
@@ -95,35 +97,56 @@ roomB = await as(B, 'ambil_room', [id])
 assert.equal(roomB.notes[A], 'Traktir es teh.', 'yang kalah membaca Notes pemenang')
 assert.equal(roomA.notes[B], undefined, 'pemenang tidak membaca Notes yang kalah'); ok('keluar = kalah, Notes pemenang terbuka')
 const pa = await as(A, 'poin_room', [id]), pb = await as(B, 'poin_room', [id])
-assert.equal(pa.delta, 30); assert.equal(pa.outcome, 'win'); assert.equal(pa.opponentName, 'Naufal')
-assert.equal(pb.delta, 5); assert.equal(pb.outcome, 'loss')
-assert.equal(Object.keys(await as(A, 'riwayat_saya')).length, 1); ok('poin dan riwayat dari server')
+assert.equal(pa.delta, Math.floor((30 * 6) / 15)); assert.equal(pa.outcome, 'win'); assert.equal(pa.opponentName, 'Naufal')
+assert.equal(pb.delta, Math.floor((5 * 6) / 15)); assert.equal(pb.outcome, 'loss')
+assert.equal(Object.keys(await as(A, 'riwayat_saya')).length, 1); ok('poin sebanding menit berjalan, riwayat dari server')
+
+// Keluar sebelum Check-In pertama dibuka: tanpa poin
+const awal = await as(A, 'buat_room', [15, 'normal'])
+await as(C, 'buka_room', [awal])
+await as(A, 'simpan_notes', [awal, 'Traktir es teh.'])
+await as(C, 'simpan_notes', [awal, 'Bayar parkir.'])
+await as(A, 'minta_mulai', [awal])
+await as(A, 'konfirmasi_siap', [awal])
+await as(C, 'konfirmasi_siap', [awal])
+await as(C, 'keluar_battle', [awal])
+assert.equal((await as(A, 'poin_room', [awal])).delta, 0)
+assert.equal((await as(C, 'poin_room', [awal])).delta, 0); ok('keluar sebelum Check-In pertama tidak berpoin')
 
 // Demo tanpa poin
 const demo = await as(A, 'buat_room', [null, 'demo'])
 const demoRoom = await as(A, 'ambil_room', [demo])
 assert.equal(demoRoom.meta.durationMin, 3); assert.equal(demoRoom.meta.mode, 'demo'); ok('room demo 3 menit')
 
-// Sesi mandiri: 1 poin per 5 menit fokus bila Check-In aktif
-const now = Number(await as(A, 'waktu_server'))
-await q("update pengguna set dibuat_pada = now() - interval '5 hours' where uid = $1", [A])
+// Sesi mandiri: waktu mulai dari server, 1 poin per 5 menit fokus bila Check-In aktif
 const MIN = 60000
-await as(A, 'simpan_sesi_mandiri', ['pomodoro', 27, now - 30 * MIN, now, false, true, 'keluar_tab'])
-await as(A, 'simpan_sesi_mandiri', ['block', 20, now - 60 * MIN, now - 40 * MIN, true, false, 'selesai'])
-await expectHint(as(A, 'simpan_sesi_mandiri', ['block', 25, now - 10 * MIN, now, false, true, 'manual']), 'invalid-argument')
-await expectHint(as(A, 'simpan_sesi_mandiri', ['block', 10, now - 25 * MIN, now - 15 * MIN, true, true, 'selesai']), 'invalid-argument') // tumpang tindih
-await expectHint(as(A, 'simpan_sesi_mandiri', ['long', 101, now - 4 * 60 * MIN, now - 2 * 60 * MIN, true, true, 'selesai']), 'invalid-argument') // lebih dari batas
-await expectHint(as(A, 'simpan_sesi_mandiri', ['block', 20, now - 8 * 60 * MIN, now - 7 * 60 * MIN, true, true, 'selesai']), 'invalid-argument') // sebelum akun dibuat
-// Alasan berakhir harus sesuai dengan selesai_penuh dan Check-In
-await expectHint(as(A, 'simpan_sesi_mandiri', ['block', 20, now - 3 * 60 * MIN, now - 2 * 60 * MIN, true, true, 'manual']), 'invalid-argument')
-await expectHint(as(A, 'simpan_sesi_mandiri', ['block', 20, now - 3 * 60 * MIN, now - 2 * 60 * MIN, false, false, 'lewat_checkin']), 'invalid-argument')
-await expectHint(as(A, 'simpan_sesi_mandiri', ['block', 20, now - 3 * 60 * MIN, now - 2 * 60 * MIN, false, true, 'lain']), 'invalid-argument')
+const mundurkan = (uid, menit) =>
+  q(`update sesi_mandiri_berjalan set waktu_mulai = date_trunc('milliseconds', now()) - make_interval(mins => $2) where uid = $1`, [uid, menit])
+const s1 = await as(A, 'mulai_sesi_mandiri', ['pomodoro', true])
+await mundurkan(A, 30)
+let now = Number(await as(A, 'waktu_server'))
+await expectHint(as(A, 'simpan_sesi_mandiri', [s1.id, 31, now, false, 'manual']), 'invalid-argument') // melebihi waktu sejak mulai
+await expectHint(as(A, 'simpan_sesi_mandiri', [s1.id, 20, now + 60 * MIN, false, 'manual']), 'invalid-argument') // selesai di masa depan
+await expectHint(as(A, 'simpan_sesi_mandiri', [s1.id, 20, now, true, 'manual']), 'invalid-argument') // alasan tidak cocok
+assert.equal(await as(A, 'simpan_sesi_mandiri', [s1.id, 27, now, false, 'keluar_tab']), s1.id)
+assert.equal(await as(A, 'simpan_sesi_mandiri', [s1.id, 27, now, false, 'keluar_tab']), s1.id) // simpan ulang aman
+await expectHint(as(B, 'simpan_sesi_mandiri', [s1.id, 1, now, false, 'manual']), 'invalid-argument') // sesi orang lain
+
+const lama = await as(A, 'mulai_sesi_mandiri', ['block', true])
+const s2 = await as(A, 'mulai_sesi_mandiri', ['block', false])
+await mundurkan(A, 20)
+now = Number(await as(A, 'waktu_server'))
+await expectHint(as(A, 'simpan_sesi_mandiri', [lama.id, 20, now, true, 'selesai']), 'invalid-argument') // diganti sesi baru
+await expectHint(as(A, 'simpan_sesi_mandiri', [s2.id, 20, now, false, 'lewat_checkin']), 'invalid-argument') // Check-In mati
+await as(A, 'simpan_sesi_mandiri', [s2.id, 20, now, true, 'selesai'])
+await expectHint(as(A, 'mulai_sesi_mandiri', ['lain', true]), 'invalid-argument')
+
 const sesi = Object.values(await as(A, 'daftar_sesi_mandiri'))
 assert.equal(sesi.length, 2)
 assert.deepEqual(sesi.map((item) => item.points).sort(), [0, 5]) // 27 menit = 5 poin, tanpa Check-In = 0
 assert.equal(sesi.find((item) => item.checkIn).technique, 'pomodoro')
 assert.deepEqual(sesi.map((item) => item.endReason).sort(), ['completed', 'left_tab'])
-assert.deepEqual(await as(B, 'daftar_sesi_mandiri'), {}); ok('sesi mandiri milik sendiri, poin dan alasan berakhir dari server')
+assert.deepEqual(await as(B, 'daftar_sesi_mandiri'), {}); ok('sesi mandiri: mulai dari server, tidak paralel, poin dari server')
 
 // Akses langsung ke tabel ditolak
 await db.query('begin'); await db.query('set local role authenticated')
@@ -140,6 +163,8 @@ ok('fungsi privat tertutup')
 const tu = await as(A, 'buat_room', [15, 'normal'])
 await q('insert into peserta_room (id_room, uid) values ($1, $2)', [tu, B])
 await q("update room set status = 'berjalan', waktu_mulai = now() - interval '16 minutes' where id_room = $1", [tu])
+await q("insert into check_in (id_room, urutan, waktu_jadwal) values ($1, 1, now() - interval '12 minutes')", [tu])
+await q("insert into respons_check_in select $1::varchar, 1, uid, now() - interval '12 minutes' + interval '5 seconds' from peserta_room where id_room = $1::varchar", [tu])
 await as(B, 'klaim_hasil', [tu])
 const tuRoom = await as(A, 'ambil_room', [tu])
 assert.equal(tuRoom.result.reason, 'timeup'); assert.equal(tuRoom.result.outcome, 'draw')

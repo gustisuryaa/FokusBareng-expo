@@ -103,7 +103,7 @@ async function save() {
     await saveSoloSession(entry.value)
   } catch (error) {
     const saved = await listSoloSessions().catch(() => ({}))
-    if (!Object.values(saved).some((item) => item.startedAt === entry.value.startedAt)) throw error
+    if (!saved[entry.value.id]) throw error
   }
 }
 

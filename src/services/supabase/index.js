@@ -148,14 +148,15 @@ export function onConnectionChange(callback) {
 
 // Belajar Mandiri
 
+export const startSoloSession = ({ technique, checkIn }) =>
+  rpc('mulai_sesi_mandiri', { p_teknik: technique, p_check_in: checkIn })
+
 export async function saveSoloSession(entry) {
   return rpc('simpan_sesi_mandiri', {
-    p_teknik: entry.technique,
+    p_id: entry.id,
     p_menit: entry.focusMin,
-    p_mulai: entry.startedAt,
     p_selesai: entry.endedAt,
     p_penuh: entry.completed,
-    p_check_in: entry.checkIn,
     p_alasan: END_REASON_SQL[entry.endReason],
   })
 }

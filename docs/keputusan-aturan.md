@@ -47,7 +47,7 @@ Mengikuti Figma (page User Flow).
 | Ambang "Menjelang akhir" (M03b) | 60 detik terakhir (demo: 30 detik) |
 | Panjang Notes | 1 sampai 140 karakter, wajib |
 | Durasi bawaan saat room dibuat | 25 menit |
-| Poin | menang +30, seri +15, kalah +5 |
+| Poin | menang +30, seri +15, kalah +5 untuk battle penuh; sebanding menit berjalan, 0 bila berakhir sebelum Check-In pertama dibuka (bagian 9) |
 
 ## 4. Aturan kalah dan seri
 
@@ -177,6 +177,10 @@ Menang hanya terjadi bila tepat satu pemain gagal, jadi sebagian besar battle ke
 Akun baru: 0 poin, gelar Teralihkan.
 
 **Poin Belajar Mandiri [USULAN] (diputuskan Gusti 30 Nov 2026).** 1 poin per 5 menit fokus, dibulatkan ke bawah (`SOLO_RULES.minutesPerPoint`), hanya bila Check-In aktif. Menit istirahat tidak dihitung. Sesi yang berhenti di tengah tetap dapat poin untuk menit yang sudah dijalani. Poin solo dijumlahkan dengan poin room ke satu tangga gelar. Tanpa batas poin harian dulu; tambahkan bila uji coba menunjukkan gelar naik terlalu cepat dari solo. Server (`simpan_sesi_mandiri`) menghitung poin dan menolak sesi yang tumpang tindih, mulai sebelum akun dibuat, atau lebih dari 100 menit fokus. Teks "Tidak ada poin dan gelar" di Figma M10/D07 dan di `SoloView` masih perlu diganti.
+
+**Anti farming poin [USULAN] (diputuskan Gusti 1 Des 2026, opsi C).** Battle yang berakhir sebelum Check-In pertama dibuka tidak berpoin bagi kedua pemain, apa pun hasilnya. Selebihnya poin = poin penuh x menit berjalan / durasi, dibulatkan ke bawah (menit dibatasi sampai akhir timer). Contoh battle 25 menit, lawan keluar di menit 10: menang 12, kalah 2. Battle yang selesai penuh tetap +30/+15/+5. Dihitung server di `privat.tulis_hasil`, dicerminkan `calcBattlePoints` di `referee.js` untuk mock.
+
+**Waktu mulai sesi Belajar Mandiri dicatat server (1 Des 2026).** `mulai_sesi_mandiri` menyimpan waktu mulai, teknik, dan Check-In; `simpan_sesi_mandiri` hanya menerima id sesi, menit fokus, waktu selesai, dan alasan. Satu sesi berjalan per pengguna: memulai sesi baru membatalkan yang lama.
 
 **Keluar tab saat Belajar Mandiri [USULAN] (diputuskan Gusti 30 Nov 2026).** Toleransi `SOLO_RULES.leaveTabToleranceMs` = 10 detik, sama dengan toleransi terputus di Arena. Hanya waktu Fokus yang dihitung; Istirahat bebas. Dengan Check-In aktif, keluar tab lebih dari 10 detik saat Fokus menghentikan sesi dan menit fokus dipotong di saat tab ditinggal (atau di awal Fokus berikutnya bila ditinggal saat Istirahat); menit sebelumnya tetap tersimpan dan berpoin. Tanpa Check-In hanya muncul peringatan. Sesi aktif disimpan di `localStorage`: bila tab ditutup atau dimuat ulang lalu dibuka lagi setelah lebih dari 10 detik, aturan potong berlaku untuk kedua jenis sesi. Tab yang terakhir membuka sesi menjadi pemiliknya. Alasan berakhir dicatat (`alasan_berakhir`: selesai, manual, lewat_checkin, keluar_tab) dan tampil di riwayat. Keterbatasan: menit fokus, status Check-In, dan alasan masih dilaporkan klien; server hanya memeriksa kewajarannya. Ini menjaga pengguna jujur, bukan pengaman dari pengguna yang sengaja memanggil RPC sendiri.
 
