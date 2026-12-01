@@ -89,7 +89,7 @@ Galat membawa kode `ERROR_CODES` di kolom HINT, lalu diterjemahkan oleh `src/ser
 
 ## 7. Pengaturan project
 
-1. Terapkan semua migrasi di `supabase/migrations/` secara berurutan. Di project `fokusbareng` ketujuh migrasi sudah diterapkan (dua migrasi 1 Des, `sesi_mulai_server` dan `poin_sebanding`, diterapkan 1 Des 2026). Selama migrasi belum diterapkan, RPC dengan parameter baru gagal dan Rangkuman menampilkan "Belum tersimpan".
+1. Terapkan semua migrasi di `supabase/migrations/` secara berurutan. Di project `fokusbareng` kedelapan migrasi sudah diterapkan (tiga migrasi 1 Des, `sesi_mulai_server`, `poin_sebanding`, dan `indeks_respons`, diterapkan 1 Des 2026). Akun yang pernah membuat room tidak bisa dihapus dari dashboard Auth karena `room.uid_pembuat` memakai `on delete restrict`; hapus dulu room miliknya bila perlu. Selama migrasi belum diterapkan, RPC dengan parameter baru gagal dan Rangkuman menampilkan "Belum tersimpan".
 2. Matikan **Confirm email** di Authentication > Sign In / Providers > Email. Kalau tetap aktif, pendaftaran tidak langsung masuk, dan pengiriman email bawaan Supabase dibatasi sehingga cepat habis.
 3. Isi `.env` (lihat `.env.example`).
 4. Project Free dijeda Supabase bila tidak ada aktivitas selama seminggu. Buka dasbor atau aplikasinya beberapa hari sebelum expo.
