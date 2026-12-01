@@ -144,7 +144,7 @@ listenRoom(roomId, callback)           // -> unsubscribe, callback menerima isi 
                                        //    Bukan peserta hanya menerima meta dan guestUid.
 getServerOffset()                      // -> ms, selisih jam server dan perangkat
 
-// Belajar Mandiri [USULAN], lihat docs/usulan-firebase-v1.3.md bagian 4
+// Belajar Mandiri [USULAN], lihat docs/arsip/usulan-firebase-v1.3.md bagian 4
 saveSoloSession(entry)                 // users/{uid}/solo/{id} = { technique, focusMin, startedAt, endedAt, completed } -> id
 listSoloSessions()                     // -> { [id]: entry } milik pengguna yang masuk
 ```

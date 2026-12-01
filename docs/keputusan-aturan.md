@@ -70,9 +70,9 @@ Pemain p **kalah** bila salah satu terpenuhi:
 Contoh: Check-In keluar di `T`, sinyal p putus di `T+15`.
 - Kembali di `T+18` lalu menjawab di `T+19`: jawaban sah, p tidak kalah.
 - Masih terputus di `T+20`: vonis ditunda sampai `E = T+25`. Bila sampai saat itu p belum kembali, p kalah dengan `reason: disconnect`.
-- Kembali di `T+22`: jawaban **tidak bisa** diterima lagi, karena rules menolak respons di luar jendela 20 detik dan rules tidak bisa melihat riwayat presence. p kalah karena Check-In terlewat.
+- Kembali di `T+22`: jawaban **tidak bisa** diterima lagi, karena server menolak respons di luar jendela 20 detik dan server hanya menyimpan detak terakhir, bukan riwayat kehadiran. p kalah karena Check-In terlewat.
 
-(v2.2: contoh lama menyebut p masih bisa menjawab di `T+22`. Itu bertentangan dengan rules di bagian 5, jadi diganti. `E(p)` hanya menunda vonis dan menentukan alasannya, tidak memperpanjang jendela jawaban.)
+(v2.2: contoh lama menyebut p masih bisa menjawab di `T+22`. Itu bertentangan dengan aturan wasit di bagian 5, jadi diganti. `E(p)` hanya menunda vonis dan menentukan alasannya, tidak memperpanjang jendela jawaban.)
 
 Bila satu pemain sudah melewatkan Check-In ke-i dan lawannya belum menjawab Check-In yang sama tapi masih dalam toleransi putus, vonis ditunda sampai toleransi lawan habis, karena hasilnya bisa seri.
 
@@ -85,29 +85,28 @@ Lain-lain:
 - Menutup tab atau menekan back di Arena dihitung putus dan mengikuti toleransi 10 detik. Pasang konfirmasi `beforeunload`.
 - Room `berjalan` yang tidak pernah dibuka lagi oleh siapa pun dibiarkan, tanpa poin.
 
-## 5. Wasit tanpa Cloud Functions
+## 5. Wasit di server (Supabase)
 
-Prinsip: **klien mengklaim hasil, rules memeriksa bukti.**
+Sejak 29 Nov 2026 wasit berjalan di fungsi SQL (`supabase/migrations/`), bukan di Firebase Rules. Prinsip: **klien meminta wasit menilai, server yang memutuskan dan menulis hasil.**
 
-- Jadwal Check-In ditulis **sekali** oleh host saat battle mulai. Waktu mulai memakai `ServerValue.TIMESTAMP`.
-- Respons Check-In memakai `ServerValue.TIMESTAMP`. Rules menolak respons di luar jendela.
-- Presence memakai `onDisconnect`, Page Visibility API, dan Screen Wake Lock (dengan peringatan bila tidak didukung).
-- Klien yang melihat kondisi kalah terpenuhi (biasanya klien lawan) menulis `result`. `result` hanya bisa ditulis sekali. Kalau dua klien menulis bersamaan, yang pertama diterima dan galat yang kedua diabaikan.
-- Klien yang memuat room `berjalan` mengevaluasi kondisi saat dimuat dan setiap kali presence atau respons berubah. Ini menutup kasus kedua pemain putus bersamaan.
-- Poin: setiap klien menulis `history` miliknya sendiri **setelah** `result` ada, sekali per room. Rules memastikan nilainya cocok dengan hasil.
-- Notes lawan hanya terbaca bila `result` menyatakan lawan itu pemenang. Isinya disimpan di `roomNotes/{roomId}/{uid}`, terpisah dari room (struktur-data v1.3).
-- Logika wasit yang sama ditulis sebagai fungsi murni di `src/domain/referee.js`, dipakai oleh mock dan klien Firebase. Rules dan `referee.js` harus selalu menghasilkan keputusan yang sama.
+- Jadwal Check-In dibuat server saat kedua pemain siap (`konfirmasi_siap`). Waktu mulai memakai jam server.
+- Jawaban Check-In dicatat dengan jam server (`jawab_check_in`). Jawaban di luar jendela 20 detik ditolak.
+- Kehadiran memakai detak tiap 2 detik (`detak_kehadiran`); detak yang lebih lama dari 6 detik berarti terputus. Page Visibility API dan Screen Wake Lock tetap dipakai di klien.
+- Setiap kali room dibaca (`ambil_room`, `buka_room`) atau diklaim (`klaim_hasil`), server menilai kondisi dan menulis hasil bila sudah ada keputusan. Hasil hanya ditulis sekali karena baris room dikunci.
+- Poin ditulis server bersama hasil (`privat.tulis_hasil`); klien hanya membacanya.
+- Notes lawan hanya terbaca bila hasil menyatakan lawan itu pemenang. Isinya disimpan di tabel `notes_peserta`, terpisah dari room.
+- Logika wasit yang sama ditulis sebagai fungsi murni di `src/domain/referee.js`, dipakai mock dan untuk tampilan klien. `supabase/tests/uji-wasit.mjs` memastikan keputusan SQL sama dengan `referee.js`.
 
-**Celah yang tidak bisa ditutup rules (diputuskan: opsi A, Gusti 23 Nov; kabarkan ke Naufal):** jadwal Check-In terbaca klien sejak battle mulai (bisa dilihat lewat DevTools). `referee.js` membaca jadwal hanya lewat `getCheckInWindows()`, jadi pindah ke opsi B cukup mengganti fungsi itu.
+**Celah yang tidak bisa ditutup server (diputuskan: opsi A, Gusti 23 Nov; kabarkan ke Naufal):** jadwal Check-In terbaca klien sejak battle mulai (bisa dilihat lewat DevTools). `referee.js` membaca jadwal hanya lewat `getCheckInWindows()`, jadi pindah ke opsi B cukup mengganti fungsi itu.
 - **Opsi A:** terima sebagai batasan MVP. Klaimnya menjadi "mencegah curang kasual". *Rekomendasi untuk expo.*
 - **Opsi B:** Check-In dipicu klien lawan secara live. Struktur `battle/checkIns` berubah, perlu Catatan Perubahan.
-- **Opsi C:** Cloud Functions. Butuh paket Blaze, di luar anggaran.
+- **Opsi C:** Cloud Functions. Butuh paket Blaze, di luar anggaran. (Tidak relevan lagi sejak pindah ke Supabase.)
 
-Jarak 4 sampai 8 menit antar Check-In juga tidak divalidasi rules, hanya batas minimal menit ke-4.
+Jadwal dibuat server, jadi jarak 4 sampai 8 menit antar Check-In tidak bisa diubah klien.
 
 ## 6. Skenario uji wasit
 
-Berlaku untuk `tests/referee.test.js` (fungsi murni) dan `tests/rules.test.js` (Firebase Emulator).
+Berlaku untuk `tests/referee.test.js` (fungsi murni) dan `supabase/tests/uji-wasit.mjs` (fungsi SQL di PostgreSQL lokal).
 
 1. Kedua pemain menjawab Check-In, battle berlanjut.
 2. Satu pemain tidak menjawab: pemain itu kalah.
@@ -160,7 +159,7 @@ Pengunjung expo tidak akan duduk 15 menit.
 | Batas respons | 20 detik | 20 detik |
 | Poin | +30 / +15 / +5 | tidak ada poin |
 
-Dipilih lewat `?mode=demo`. Berlaku di mock dan Firebase (diputuskan 25 Nov, disetujui Naufal): room demo menyimpan `meta.mode = "demo"`, dan rules memakai batas terpisah (durasi 3 menit, Check-In pertama paling cepat detik ke-30) serta menolak `history` untuk room demo, jadi tidak ada poin. Jarak 40 sampai 60 detik antar Check-In, seperti di mode normal, tidak divalidasi rules.
+Dipilih lewat `?mode=demo`. Berlaku di mock dan Supabase (diputuskan 25 Nov, disetujui Naufal): room demo menyimpan `mode = 'demo'`, dan server memakai batas terpisah (durasi 3 menit, Check-In pertama detik ke-30, jarak 40 sampai 60 detik) serta tidak memberi poin.
 
 ## 9. Poin dan gelar [USULAN]
 
@@ -228,7 +227,7 @@ Kesalahan kecil di Figma (header M01w "0 poin", "Putus" di M22, label prototype 
 - [ ] Catatan Perubahan: milestone modul kode inti (20 Nov) dan jalur kritis Back-End sudah lewat.
 - [ ] Charter/WBS: masukkan angka di bagian 3 dan 9 setelah tim memutuskan.
 - [x] Opsi celah Check-In: A (bagian 5).
-- [x] Mode demo di Firebase: rules mengizinkan `meta.mode = "demo"` (bagian 8).
+- [x] Mode demo di server: room `mode = 'demo'` tanpa poin (bagian 8).
 - [ ] Catatan Perubahan: Belajar Mandiri dan Pemilihan Teknik dikodekan (keputusan 24 Nov), tambah item WBS 3.2.5, ubah Charter ("hanya didesain" jadi dikodekan).
 - [ ] Ubah Figma M10/D07 dan teks `SoloView` (poin Belajar Mandiri sudah diputuskan, bagian 9).
 - [ ] Catatan Perubahan: leaderboard di luar lingkup (belum tertulis di Charter).

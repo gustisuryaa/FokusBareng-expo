@@ -31,7 +31,7 @@ Vue 3, Vite, Vue Router, CSS biasa, Supabase (PostgreSQL, Auth, dan Realtime).
 
 ## Menjalankan
 
-Butuh Node.js 20 atau lebih baru.
+Butuh Node.js 22.12 atau lebih baru.
 
 ```bash
 git clone https://github.com/gustisuryaa/FokusBareng-expo.git
