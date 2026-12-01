@@ -89,7 +89,7 @@ const refereeRules = [
   { text: 'Timer habis dan dua-duanya bertahan', outcome: 'Seri' },
 ]
 
-const pointsText = `Menang +${rules.points.win} · Seri +${rules.points.draw} · Kalah +${rules.points.lose} · Mandiri +1 / ${SOLO_RULES.minutesPerPoint} mnt`
+const pointsText = `Battle penuh: menang +${rules.points.win} · seri +${rules.points.draw} · kalah +${rules.points.lose}, berkurang bila berakhir lebih cepat · Mandiri +1 / ${SOLO_RULES.minutesPerPoint} mnt`
 
 const MINUTE = 60_000
 function rhythmOf(technique) {

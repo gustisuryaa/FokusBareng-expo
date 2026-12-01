@@ -10,7 +10,7 @@ import SheetDialog from '@/components/ui/SheetDialog.vue'
 import { useTierProgress } from '@/composables/useTierProgress'
 import { usePlayerNames } from '@/composables/usePlayerNames'
 import { showToast } from '@/composables/useToast'
-import { canReadNotes, getCheckInWindows, getOpponentUid, getOutcomeFor, getRoomRules, isPlayer } from '@/domain/referee'
+import { canReadNotes, getBattleEnd, getCheckInWindows, getOpponentUid, getOutcomeFor, getRoomRules, isPlayer } from '@/domain/referee'
 import { roomTag } from '@/lib/roomLabel'
 import { ERROR_CODES, applyPoints, createRoom, getProfile, listenRoom } from '@/services'
 import { authStore } from '@/stores/authStore'
@@ -76,6 +76,15 @@ const summary = computed(() => {
     return typeof at === 'number' && at <= window.deadline
   }).length
   return { duration: room.value.meta.durationMin, answered, total: opened.length }
+})
+
+// Keterangan poin sesuai aturan anti farming di calcBattlePoints
+const pointsNote = computed(() => {
+  if (!room.value || !awardsPoints.value) return ''
+  const firstCheckIn = getCheckInWindows(room.value)[0]
+  if (!firstCheckIn || result.value.at < firstCheckIn.openAt) return 'Battle berakhir sebelum Check-In pertama, jadi tidak ada poin.'
+  if (result.value.at < getBattleEnd(room.value)) return 'Poin sebanding dengan menit yang sudah berjalan.'
+  return ''
 })
 
 // Poin dicatat sekali per room. Bila sudah tercatat (refresh), ambil dari profil.
@@ -147,8 +156,9 @@ watch(winnerNotes, (text, previous) => {
 
         <div class="result__points">
           <template v-if="awardsPoints">
-            <p class="angka-hero-m d-angka-hero-l result__points-value">+{{ delta }}</p>
+            <p class="angka-hero-m d-angka-hero-l result__points-value">{{ delta > 0 ? `+${delta}` : '0' }}</p>
             <p class="caption-12-semibold result__muted">Poin didapat</p>
+            <p v-if="pointsNote" class="caption-13-regular result__muted result__points-note">{{ pointsNote }}</p>
           </template>
           <p v-else class="body-16-regular result__muted">Mode demo, poin tidak dicatat.</p>
         </div>
@@ -281,6 +291,12 @@ watch(winnerNotes, (text, previous) => {
   margin-top: var(--space-20);
 }
 
+.result__points-note {
+  max-width: var(--form-width);
+  text-align: center;
+  text-wrap: balance;
+}
+
 .result--win .result__points-value {
   color: var(--accent-amber);
 }
@@ -391,6 +407,10 @@ watch(winnerNotes, (text, previous) => {
     padding: var(--space-56);
     background-color: var(--bg-surface);
     border-radius: var(--radius-32);
+    text-align: left;
+  }
+
+  .result__points-note {
     text-align: left;
   }
 
