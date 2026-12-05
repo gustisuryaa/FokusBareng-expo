@@ -1,16 +1,25 @@
 <script setup>
 import BrandLogo from '@/components/ui/BrandLogo.vue'
-// Figma: Landing page v2 (165:236), L01 desktop 1440, L02 mobile 390. Pengguna yang sudah masuk diarahkan router ke Dasbor.
+// Figma: Landing page v3 (section 223:1017): L01 v3 desktop 1440, L01t tablet 768, L02 v3 ponsel 390, L02m menu terbuka.
+// Pengguna yang sudah masuk diarahkan router ke Dasbor.
 // Angka aturan dibaca dari gameRules.js supaya ikut berubah bila angka [USULAN] diganti.
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
+import AppIcon from '@/components/ui/AppIcon.vue'
 import ArenaPreview from '@/components/landing/ArenaPreview.vue'
+import CheckInScreenPhone from '@/components/landing/CheckInScreenPhone.vue'
+import ScaledFrame from '@/components/landing/ScaledFrame.vue'
+import InviteLink from '@/components/lobby/InviteLink.vue'
+import NotesInput from '@/components/lobby/NotesInput.vue'
 import TierBadge from '@/components/profile/TierBadge.vue'
 import RhythmBar from '@/components/solo/RhythmBar.vue'
 import { useIsDesktop } from '@/composables/useMediaQuery'
 import { NORMAL_RULES, SOLO_RULES, TIERS } from '@/config/gameRules'
 import { vReveal } from '@/directives/reveal'
 import { reloadFromTop } from '@/lib/reloadPage'
+
+// Sesudah daftar atau masuk, Dasbor langsung membuat room (lihat ?buat di DashboardView)
+const CREATE_ROOM_ROUTE = { name: 'register', query: { redirect: '/dasbor?buat=1' } }
 
 const NAV_SECTIONS = [
   { id: 'cara-main', label: 'Cara main' },
@@ -24,6 +33,7 @@ const linkEls = ref({})
 const indicator = ref({ x: 0, width: 0 })
 const snap = ref(false)
 const mobileMenuOpen = ref(false)
+const menuButton = ref(null)
 
 function updateActive() {
   let current = null
@@ -46,6 +56,7 @@ function moveIndicator() {
 function onKeydown(event) {
   if (event.key === 'Escape' && mobileMenuOpen.value) {
     mobileMenuOpen.value = false
+    menuButton.value?.focus()
   }
 }
 
@@ -75,11 +86,16 @@ const durationText = computed(() => {
 })
 
 const steps = [
-  { title: 'Buat room', body: `Pilih durasi ${durationText.value}, lalu kirim tautan undangan ke satu teman.` },
-  { title: 'Tulis Notes', body: `Masing-masing menulis taruhan, maksimal ${rules.notes.maxLength} karakter. Notes terkunci begitu battle mulai.` },
-  { title: 'Jaga fokus', body: `Layar harus tetap menyala. Check-In muncul acak dan wajib dijawab dalam ${responseSec} detik.` },
-  { title: 'Lihat hasil', body: 'Yang melewatkan Check-In atau keluar dari Arena kalah, lalu membaca Notes pemenang.' },
+  { title: 'Buat room', body: `Pilih durasi ${durationText.value}, lalu kirim tautan undangan ke satu teman.`, preview: 'invite' },
+  { title: 'Tulis Notes', body: `Masing-masing menulis taruhan, maksimal ${rules.notes.maxLength} karakter. Notes terkunci begitu battle mulai.`, preview: 'notes' },
+  { title: 'Jaga fokus', body: `Layar harus tetap menyala. Check-In muncul acak dan wajib dijawab dalam ${responseSec} detik.`, preview: 'checkin' },
+  { title: 'Yang kalah traktir', body: 'Yang melewatkan Check-In atau keluar dari Arena kalah, lalu membaca Notes pemenang.', preview: 'result' },
 ]
+// Desktop: satu langkah aktif tampil di panggung. Ponsel dan tablet: semua pratinjau tampil berurutan.
+const activeStep = ref(0)
+const sampleNotes = ref('Traktir es teh di kantin FTI.')
+const halfSec = (rules.defaultDurationMin * 60) / 2
+const checkInClock = `${Math.floor(halfSec / 60)}:${String(halfSec % 60).padStart(2, '0')}`
 
 const refereeRules = [
   { text: `Tidak menjawab Check-In dalam ${responseSec} detik`, outcome: 'Kalah' },
@@ -89,7 +105,7 @@ const refereeRules = [
   { text: 'Timer habis dan dua-duanya bertahan', outcome: 'Seri' },
 ]
 
-const pointsText = `Battle penuh: menang +${rules.points.win} · seri +${rules.points.draw} · kalah +${rules.points.lose}, berkurang bila berakhir lebih cepat · Mandiri +1 / ${SOLO_RULES.minutesPerPoint} mnt`
+const pointsText = `Battle penuh: menang dapat ${rules.points.win} poin, seri ${rules.points.draw}, kalah ${rules.points.lose}. Bila battle berakhir lebih cepat, poinnya sebanding dengan menit yang berjalan. Belajar mandiri dapat 1 poin tiap ${SOLO_RULES.minutesPerPoint} menit.`
 
 const MINUTE = 60_000
 function rhythmOf(technique) {
@@ -134,7 +150,7 @@ function tierBadgeSize(tierId) {
         <BrandLogo class="title-20 d-heading-24" />
       </a>
       <nav class="landing__nav-actions" aria-label="Navigasi utama">
-        <ul class="landing__links only-desktop">
+        <ul class="landing__links landing__wide">
           <li
             class="landing__indicator"
             :class="{ 'is-visible': activeId, 'is-snap': snap }"
@@ -153,7 +169,8 @@ function tierBadgeSize(tierId) {
         </ul>
         <button
           type="button"
-          class="landing__menu-btn body-14-semibold only-mobile"
+          ref="menuButton"
+          class="landing__menu-btn body-14-semibold landing__narrow"
           :aria-expanded="mobileMenuOpen"
           aria-controls="landing-mobile-nav"
           @click="mobileMenuOpen = !mobileMenuOpen"
@@ -161,7 +178,7 @@ function tierBadgeSize(tierId) {
           {{ mobileMenuOpen ? 'Tutup' : 'Menu' }}
         </button>
         <!-- Di ponsel Masuk pindah ke Menu supaya header muat di lebar 360 px -->
-        <RouterLink :to="{ name: 'login' }" class="landing__pill landing__pill--secondary body-14-semibold only-desktop">Masuk</RouterLink>
+        <RouterLink :to="{ name: 'login' }" class="landing__pill landing__pill--secondary body-14-semibold landing__wide">Masuk</RouterLink>
         <RouterLink :to="{ name: 'register' }" class="landing__pill landing__pill--primary body-14-semibold">Daftar</RouterLink>
       </nav>
     </header>
@@ -169,7 +186,7 @@ function tierBadgeSize(tierId) {
     <nav
       v-if="mobileMenuOpen"
       id="landing-mobile-nav"
-      class="landing__mobile-drawer only-mobile"
+      class="landing__mobile-drawer landing__narrow"
       aria-label="Navigasi bagian"
     >
       <a
@@ -194,7 +211,7 @@ function tierBadgeSize(tierId) {
             kalian benar-benar belajar. Yang kalah menjalankan Notes pemenang, misalnya traktir es teh di kantin FTI.
           </p>
           <div class="landing__cta">
-            <AppButton :to="{ name: 'register' }">Buat room</AppButton>
+            <AppButton :to="CREATE_ROOM_ROUTE">Buat room</AppButton>
             <AppButton variant="secondary" :to="{ hash: '#cara-main' }">Lihat cara main</AppButton>
           </div>
           <p class="caption-13-regular landing__muted">
@@ -209,18 +226,65 @@ function tierBadgeSize(tierId) {
           <div v-reveal class="landing__heading">
             <h2 id="steps-title" class="heading-28 d-heading-40">Empat langkah, satu timer.</h2>
           </div>
-          <ol v-reveal class="landing__steps">
-            <li v-for="(step, index) in steps" :key="step.title" class="landing__step" :style="{ '--i': index }">
-              <div class="landing__step-head">
-                <span class="title-20 d-heading-24 landing__amber">{{ String(index + 1).padStart(2, '0') }}</span>
+          <div v-reveal class="landing__howto">
+            <template v-for="(step, index) in steps" :key="step.title">
+              <div
+                class="landing__step"
+                :class="{ 'is-active': activeStep === index }"
+                :style="{ '--i': index, '--row': index + 1 }"
+              >
+                <h3 class="landing__step-title">
+                  <button
+                    type="button"
+                    class="landing__step-btn title-20"
+                    :aria-pressed="activeStep === index"
+                    :aria-controls="`step-stage-${index}`"
+                    @click="activeStep = index"
+                  >
+                    <span class="landing__step-num">{{ String(index + 1).padStart(2, '0') }}</span>
+                    {{ step.title }}
+                  </button>
+                </h3>
                 <span class="landing__step-bar" aria-hidden="true">
                   <span class="landing__step-fill" :style="{ width: `${(index + 1) * 25}%` }" />
                 </span>
+                <p class="body-14-regular landing__muted">{{ step.body }}</p>
               </div>
-              <h3 class="title-20">{{ step.title }}</h3>
-              <p class="body-14-regular landing__muted">{{ step.body }}</p>
-            </li>
-          </ol>
+              <div
+                :id="`step-stage-${index}`"
+                class="landing__stage"
+                :class="{ 'is-active': activeStep === index }"
+                :style="{ '--row': index + 1 }"
+              >
+                <p class="caption-13-semibold landing__amber">Contoh langkah {{ String(index + 1).padStart(2, '0') }}</p>
+                <div v-if="step.preview === 'invite'" class="landing__stage-body">
+                  <p class="title-20">Menunggu lawan</p>
+                  <InviteLink room-id="contoh" :copyable="false" />
+                  <p class="caption-13-regular landing__muted">Tautan ini yang kamu kirim ke satu teman.</p>
+                </div>
+                <div v-else-if="step.preview === 'notes'" class="landing__stage-body">
+                  <p :id="`step-notes-label-${index}`" class="title-20">Notes untuk lawan</p>
+                  <NotesInput
+                    :id="`step-notes-${index}`"
+                    v-model="sampleNotes"
+                    :labelledby="`step-notes-label-${index}`"
+                    hint="Lawan baru bisa membaca setelah hasil keluar."
+                  />
+                </div>
+                <div v-else-if="step.preview === 'checkin'" class="landing__stage-phone" aria-hidden="true">
+                  <ScaledFrame :width="390" :height="844">
+                    <CheckInScreenPhone :clock="checkInClock" :progress="0.5" :seconds="responseSec" />
+                  </ScaledFrame>
+                </div>
+                <div v-else class="landing__stage-body landing__stage-result">
+                  <p class="caption-12-semibold landing__amber">Notes dari pemenang</p>
+                  <p class="heading-24">Lawan menang</p>
+                  <p class="landing__stage-note title-20">{{ sampleNotes || 'Traktir es teh di kantin FTI.' }}</p>
+                  <p class="body-14-regular landing__muted">Ditulis lawan sebelum battle dimulai.</p>
+                </div>
+              </div>
+            </template>
+          </div>
         </div>
       </section>
 
@@ -251,6 +315,7 @@ function tierBadgeSize(tierId) {
                   class="landing__outcome caption-12-semibold"
                   :class="rule.outcome === 'Kalah' ? 'landing__outcome--danger' : 'landing__outcome--draw'"
                 >
+                  <AppIcon :name="rule.outcome === 'Kalah' ? 'cross' : 'minus'" :size="16" />
                   {{ rule.outcome }}
                 </span>
               </li>
@@ -261,13 +326,11 @@ function tierBadgeSize(tierId) {
 
       <section id="gelar" class="landing__band landing__band--surface" aria-labelledby="tiers-title">
         <div class="landing__wrap landing__stack">
-          <div class="landing__tiers-head">
-            <div v-reveal class="landing__heading">
-              <h2 id="tiers-title" class="heading-28 d-heading-40">
-                Kumpulkan poin tiap sesi, <br class="only-desktop" />naikkan gelarmu.
-              </h2>
-            </div>
-            <p class="caption-13-regular landing__muted">{{ pointsText }}</p>
+          <div v-reveal class="landing__heading landing__tiers-head">
+            <h2 id="tiers-title" class="heading-28 d-heading-40">
+              Poin terkumpul tiap battle. <br class="only-desktop" />Gelar naik sendiri.
+            </h2>
+            <p class="body-14-regular d-body-16-regular landing__muted">{{ pointsText }}</p>
           </div>
           <ol v-reveal class="landing__tiers">
             <li
@@ -312,12 +375,12 @@ function tierBadgeSize(tierId) {
                 <span class="caption-12-semibold landing__muted">{{ technique.caption }}</span>
               </div>
               <div class="landing__rhythm-fill">
-                <RhythmBar :items="technique.items" highlight />
+                <RhythmBar :items="technique.items" highlight show-breaks />
               </div>
             </div>
             <div class="landing__legend caption-12-regular landing__muted" aria-hidden="true">
               <span><i class="landing__swatch landing__swatch--focus" />Fokus</span>
-              <span><i class="landing__swatch" />Istirahat</span>
+              <span><i class="landing__swatch landing__swatch--break" />Istirahat</span>
             </div>
             <div class="only-mobile">
               <AppButton variant="secondary" block :to="{ name: 'register', query: { redirect: '/mandiri' } }">
@@ -329,24 +392,41 @@ function tierBadgeSize(tierId) {
       </section>
 
       <section class="landing__band landing__band--surface landing__final" aria-labelledby="final-title">
+        <!-- Motif cincin fokus berpasangan seperti logo; busur amber = sisa waktu. Di bawah tombol supaya tidak melintasi teks. -->
+        <svg class="landing__rings" viewBox="0 0 960 960" fill="none" aria-hidden="true">
+          <circle cx="480" cy="480" r="476" class="landing__ring" />
+          <circle cx="480" cy="480" r="476" class="landing__ring-time" pathLength="100" stroke-dasharray="25 75" transform="rotate(-90 480 480)" />
+          <circle cx="480" cy="480" r="406" class="landing__ring" />
+        </svg>
         <div v-reveal class="landing__wrap landing__final-inner">
-          <h2 id="final-title" class="heading-28 d-heading-48">Mulai satu sesi hari ini.</h2>
+          <h2 id="final-title" class="heading-28 d-heading-48">Halamannya sudah habis. Timer-nya belum.</h2>
           <p class="body-14-regular d-body-16-regular landing__muted">
             Buat room sekarang dan kirim tautannya ke teman sekelas.
           </p>
           <div class="landing__final-cta">
-            <AppButton :to="{ name: 'register' }">Buat room</AppButton>
+            <AppButton :to="CREATE_ROOM_ROUTE">Buat room</AppButton>
           </div>
         </div>
       </section>
     </main>
 
     <footer class="landing__footer">
-      <div class="landing__footer-left">
+      <div id="data" class="landing__footer-id">
         <BrandLogo class="title-20 d-heading-24" />
-        <p class="caption-12-regular d-caption-13-regular landing__muted">Proyek MPTI dan PABW · Informatika UII · 2026</p>
+        <p class="caption-13-regular landing__muted">Proyek MPTI dan PABW · Informatika UII · 2026</p>
+        <p class="caption-13-regular landing__muted">Kelompok 6 · E-Duel</p>
+        <h2 class="body-14-semibold landing__footer-title">Data yang kami simpan</h2>
+        <p class="caption-13-regular landing__muted landing__footer-data">
+          Akunmu menyimpan nama tampilan, email, dan kata sandi dalam bentuk hash. Riwayat battle dan sesi belajar mandiri
+          disimpan untuk menjalankan room dan menghitung gelar. Data disimpan di database Supabase dan hanya dipakai untuk
+          FokusBareng.
+        </p>
       </div>
-      <p class="caption-12-regular d-caption-13-regular landing__muted">Kelompok 6 · E-Duel</p>
+      <nav class="landing__footer-nav" aria-label="Navigasi footer">
+        <a v-for="section in NAV_SECTIONS" :key="section.id" :href="`#${section.id}`" class="landing__footer-link body-14-semibold">{{ section.label }}</a>
+        <RouterLink :to="{ name: 'login' }" class="landing__footer-link body-14-semibold">Masuk</RouterLink>
+        <RouterLink :to="{ name: 'register' }" class="landing__footer-link body-14-semibold">Daftar</RouterLink>
+      </nav>
     </footer>
   </div>
 </template>
@@ -364,6 +444,9 @@ function tierBadgeSize(tierId) {
 
 .landing__skip {
   position: absolute;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
   top: var(--space-12);
   left: var(--space-12);
   z-index: var(--z-toast);
@@ -469,15 +552,12 @@ function tierBadgeSize(tierId) {
   align-items: center;
   min-height: var(--tap-min);
   padding-inline: var(--space-12);
-  color: var(--text-secondary);
+  /* Primer, bukan sekunder: di atas header kaca teks sekunder turun ke 3,3:1. Yang aktif ditandai indikator. */
+  color: var(--text-primary);
   text-decoration: none;
   transition: color var(--motion-fast) var(--ease-out);
 }
 
-.landing__links a:hover,
-.landing__links a.is-active {
-  color: var(--text-primary);
-}
 
 .landing__links a:focus-visible,
 .landing__pill:focus-visible,
@@ -635,50 +715,123 @@ function tierBadgeSize(tierId) {
   gap: var(--space-28);
 }
 
-.landing__steps {
+.landing__howto {
   display: grid;
-  grid-template-columns: 1fr;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  background-color: var(--bg-base);
-  border: var(--line-width) solid var(--line-subtle);
-  border-radius: var(--radius-20);
-  overflow: hidden;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-12);
 }
 
 .landing__step {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
+  gap: var(--space-12);
   padding: var(--space-20);
+  border: var(--line-width) solid transparent;
+  border-radius: var(--radius-20);
 }
 
-.landing__step:not(:first-child) {
-  border-top: var(--line-width) solid var(--bg-pressed);
+.landing__step.is-active {
+  background-color: var(--bg-elevated);
+  border-color: var(--line-input);
 }
 
-.landing__step-head {
+.landing__step-title {
+  margin: 0;
+}
+
+.landing__step-btn {
   display: flex;
   align-items: center;
-  gap: var(--space-12);
-  margin-bottom: var(--space-4);
+  gap: var(--space-16);
+  width: 100%;
+  min-height: var(--tap-min);
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--text-primary);
+  text-align: left;
+}
+
+/* Seluruh kartu bisa diklik, tombolnya tetap satu elemen fokus */
+.landing__step-btn::after {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-20);
+  content: '';
+}
+
+.landing__step-btn:focus-visible {
+  outline: none;
+}
+
+.landing__step-btn:focus-visible::after {
+  outline: var(--focus-ring-width) solid var(--accent-amber);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.landing__step-num {
+  color: var(--text-secondary);
+}
+
+.landing__step.is-active .landing__step-num {
+  color: var(--accent-amber);
+}
+
+.landing__step p {
+  margin: 0;
 }
 
 .landing__step-bar {
   position: relative;
-  flex: 1;
-  height: 3px;
+  height: 4px;
   background-color: var(--line-subtle);
   border-radius: var(--radius-pill);
   overflow: hidden;
 }
 
+.landing__stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+  margin-bottom: var(--space-12);
+  padding: var(--space-24);
+  background-color: var(--bg-base);
+  border-radius: var(--radius-24);
+}
+
+.landing__stage p {
+  margin: 0;
+}
+
+.landing__stage-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.landing__stage-phone {
+  width: min(220px, 70%);
+  margin-inline: auto;
+  border-radius: var(--radius-20);
+  overflow: hidden;
+}
+
+.landing__stage-note {
+  padding: var(--space-16) var(--space-20);
+  background-color: var(--bg-elevated);
+  border-radius: var(--radius-16);
+}
+
 .landing__step-fill {
   display: block;
   height: 100%;
-  background-color: var(--accent-amber);
+  background-color: var(--text-secondary);
   border-radius: var(--radius-pill);
+}
+
+.landing__step.is-active .landing__step-fill {
+  background-color: var(--accent-amber);
 }
 
 .landing__ledger {
@@ -720,7 +873,8 @@ function tierBadgeSize(tierId) {
 .landing__outcome {
   display: inline-flex;
   align-items: center;
-  padding: var(--space-4) var(--space-12);
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-12) var(--space-4) var(--space-8);
   border-radius: var(--radius-pill);
   white-space: nowrap;
 }
@@ -828,8 +982,39 @@ function tierBadgeSize(tierId) {
   background-color: var(--accent-amber);
 }
 
+.landing__swatch--break {
+  background-color: var(--status-success);
+}
+
 .landing__final {
-  padding-block: 72px;
+  position: relative;
+  padding-block: 72px 160px;
+  overflow: hidden;
+}
+
+.landing__final-inner {
+  position: relative;
+}
+
+.landing__rings {
+  position: absolute;
+  left: 50%;
+  bottom: calc(96px - min(960px, 150vw));
+  width: min(960px, 150vw);
+  height: auto;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.landing__ring {
+  stroke: var(--line-subtle);
+  stroke-width: 3;
+}
+
+.landing__ring-time {
+  stroke: var(--accent-amber);
+  stroke-width: 3;
+  stroke-linecap: round;
 }
 
 .landing__final-inner {
@@ -851,19 +1036,62 @@ function tierBadgeSize(tierId) {
 .landing__footer {
   display: flex;
   flex-direction: column;
-  gap: var(--space-8);
-  padding: var(--space-32) var(--landing-gutter);
+  gap: var(--space-32);
+  padding: var(--space-40) var(--landing-gutter);
+  scroll-margin-top: var(--space-16);
 }
 
 .landing__footer p,
-.landing__footer-left p {
+.landing__footer h2 {
   margin: 0;
 }
 
-.landing__footer-left {
+.landing__footer-id {
   display: flex;
   flex-direction: column;
+  gap: var(--space-12);
+  max-width: 560px;
+}
+
+.landing__footer-title {
+  margin-top: var(--space-8);
+}
+
+.landing__footer-nav {
+  display: flex;
+  flex-wrap: wrap;
   gap: var(--space-8);
+}
+
+.landing__footer-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding-inline: var(--space-16);
+  border: var(--line-width) solid var(--line-input);
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+  text-decoration: none;
+}
+
+.landing__footer-link:active {
+  background-color: var(--bg-pressed);
+}
+
+.landing__footer-link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--text-primary);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (hover: hover) {
+  .landing__footer-link:hover {
+    background-color: var(--bg-elevated);
+  }
+}
+
+/* Header: ponsel memakai Menu, mulai tablet anchor dan Masuk tampil (Figma L01t) */
+.landing__wide {
+  display: none !important;
 }
 
 .landing__progress {
@@ -912,26 +1140,26 @@ function tierBadgeSize(tierId) {
   }
 
   /* Cara main: bar timer berjalan dari langkah 1 ke 4, tiap langkah menyala saat bar-nya terisi */
-  .landing__steps.reveal .landing__step-fill {
+  .landing__howto.reveal .landing__step-fill {
     transform: scaleX(0);
     transform-origin: left;
     transition: transform 640ms var(--ease-out);
     transition-delay: calc(var(--i, 0) * 260ms + 120ms);
   }
 
-  .landing__steps.reveal.is-visible .landing__step-fill {
+  .landing__howto.reveal.is-visible .landing__step-fill {
     transform: scaleX(1);
   }
 
-  .landing__steps.reveal .landing__step h3,
-  .landing__steps.reveal .landing__step p {
+  .landing__howto.reveal .landing__step h3,
+  .landing__howto.reveal .landing__step p {
     opacity: 0.32;
     transition: opacity 420ms var(--ease-out);
     transition-delay: calc(var(--i, 0) * 260ms + 360ms);
   }
 
-  .landing__steps.reveal.is-visible .landing__step h3,
-  .landing__steps.reveal.is-visible .landing__step p {
+  .landing__howto.reveal.is-visible .landing__step h3,
+  .landing__howto.reveal.is-visible .landing__step p {
     opacity: 1;
   }
 
@@ -1005,16 +1233,55 @@ function tierBadgeSize(tierId) {
     max-width: 560px;
   }
 
-  .landing__steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .landing__wide {
+    display: flex !important;
   }
 
-  .landing__step:nth-child(2) {
-    border-top: none;
+  .landing__narrow {
+    display: none !important;
   }
 
-  .landing__step:nth-child(even) {
-    border-left: var(--line-width) solid var(--bg-pressed);
+  /* Header menempel mulai tablet supaya anchor tetap terjangkau */
+  .landing__nav {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-menu);
+  }
+
+  /* Frosted: isi halaman samar terlihat di belakang header. Pengecualian glassmorphism di design_terbaru.md bagian 7. */
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    .landing__nav {
+      background-color: var(--nav-frost-bg);
+      -webkit-backdrop-filter: blur(var(--nav-frost-blur)) saturate(140%);
+      backdrop-filter: blur(var(--nav-frost-blur)) saturate(140%);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .landing__nav {
+      background-color: var(--bg-base);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  .landing__band {
+    scroll-margin-top: calc(var(--header-height-d) + var(--space-8));
+  }
+
+  /* Tablet: tiap langkah di kiri, pratinjaunya di kanan */
+  .landing__howto {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
+    align-items: center;
+    column-gap: var(--space-24);
+  }
+
+  .landing__stage {
+    margin-bottom: 0;
+  }
+
+  .landing__hero-text {
+    max-width: 520px;
   }
 
   .landing__ledger-head {
@@ -1062,34 +1329,8 @@ function tierBadgeSize(tierId) {
     padding-inline: var(--space-16);
   }
 
-  /* Menempel hanya di desktop, tempat indikator tab terlihat; di ponsel tidak memakan layar */
   .landing__nav {
-    position: sticky;
-    top: 0;
-    z-index: var(--z-menu);
     height: var(--header-height-d);
-  }
-
-  /* Frosted: isi halaman samar terlihat di belakang header. Pengecualian glassmorphism di design_terbaru.md bagian 7. */
-  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    .landing__nav {
-      background-color: var(--nav-frost-bg);
-      -webkit-backdrop-filter: blur(var(--nav-frost-blur)) saturate(140%);
-      backdrop-filter: blur(var(--nav-frost-blur)) saturate(140%);
-    }
-  }
-
-  /* Pengguna yang meminta transparansi dikurangi tetap mendapat latar pekat */
-  @media (prefers-reduced-transparency: reduce) {
-    .landing__nav {
-      background-color: var(--bg-base);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-  }
-
-  .landing__band {
-    scroll-margin-top: calc(var(--header-height-d) + var(--space-8));
   }
 
   .landing__band--compact {
@@ -1146,28 +1387,41 @@ function tierBadgeSize(tierId) {
     align-items: center;
   }
 
-  .landing__steps {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  /* Desktop: stepper di kiri, satu panggung pratinjau untuk langkah aktif di kanan */
+  .landing__howto {
+    grid-template-columns: minmax(0, 42fr) minmax(0, 58fr);
+    align-items: start;
+    column-gap: var(--space-48);
+    row-gap: var(--space-8);
   }
 
   .landing__step {
-    padding: var(--space-28) var(--space-24);
+    grid-column: 1;
+    grid-row: var(--row);
+    padding: var(--space-20) var(--space-24);
   }
 
-  .landing__step:not(:first-child) {
-    border-top: none;
-    border-left: var(--line-width) solid var(--bg-pressed);
+  .landing__stage {
+    display: none;
+    grid-column: 2;
+    grid-row: 1 / span 4;
+    align-self: stretch;
+    justify-content: center;
+    padding: var(--space-48);
+  }
+
+  .landing__stage.is-active {
+    display: flex;
+  }
+
+  .landing__stage-phone {
+    width: 240px;
   }
 
   .landing__rule {
     padding: var(--space-20) var(--space-24);
   }
 
-  .landing__tiers-head {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-  }
 
   .landing__tiers {
     grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.18fr);
@@ -1207,7 +1461,7 @@ function tierBadgeSize(tierId) {
   }
 
   .landing__final {
-    padding-block: 88px;
+    padding-block: 88px 180px;
   }
 
   .landing__final-inner {
@@ -1222,15 +1476,9 @@ function tierBadgeSize(tierId) {
 
   .landing__footer {
     flex-direction: row;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    padding-block: var(--space-32);
-  }
-
-  .landing__footer-left {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--space-20);
+    padding-block: var(--space-48);
   }
 }
 </style>

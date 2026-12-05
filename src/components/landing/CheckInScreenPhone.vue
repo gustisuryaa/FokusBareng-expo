@@ -1,11 +1,22 @@
 <script setup>
-// Salinan statis M04 · Arena (Check-In) pada kanvas 390 x 844, posisi mengikuti Figma.
+// Salinan M04 · Arena (Check-In) pada kanvas 390 x 844, posisi mengikuti Figma.
+// Hanya tombol di sheet yang bisa dipakai; sisanya gambar (aria-hidden). Status diumumkan ArenaPreview.
+import AppIcon from '@/components/ui/AppIcon.vue'
+import { NORMAL_RULES } from '@/config/gameRules'
+
+const durationMin = NORMAL_RULES.defaultDurationMin
+
 defineProps({
   clock: { type: String, required: true },
   progress: { type: Number, required: true },
   seconds: { type: Number, required: true },
   sheetOpen: { type: Boolean, default: true },
+  // active = menunggu jawaban, recorded = sudah dijawab, timeout = waktu habis (Figma L01 v3, state 2 sampai 4)
+  phase: { type: String, default: 'active' },
+  // Detik sampai dijawab; null bila tidak diukur (kurangi gerakan aktif)
+  answeredSec: { type: Number, default: null },
 })
+defineEmits(['answer', 'retry'])
 
 const players = [
   { initial: 'A', name: 'Kamu', self: true },
@@ -15,7 +26,7 @@ const players = [
 
 <template>
   <div class="m04" :class="{ 'm04--sheet': sheetOpen }">
-    <div class="m04__players">
+    <div class="m04__players" aria-hidden="true">
       <span v-for="player in players" :key="player.initial" class="m04__chip" :class="{ 'm04__chip--self': player.self }">
         <span class="m04__avatar avatar-s">{{ player.initial }}</span>
         <span class="m04__chip-text">
@@ -26,7 +37,7 @@ const players = [
       </span>
     </div>
 
-    <div class="m04__ring">
+    <div class="m04__ring" aria-hidden="true">
       <svg viewBox="0 0 310 310" fill="none">
         <circle cx="155" cy="155" r="150" stroke-width="10" class="m04__track" />
         <circle
@@ -44,14 +55,14 @@ const players = [
       <span class="m04__ring-center">
         <span class="caption-12-semibold m04__muted">Sisa waktu</span>
         <span class="angka-timer-m">{{ clock }}</span>
-        <span class="body-14-regular m04__muted">dari 25 menit</span>
+        <span class="body-14-regular m04__muted">dari {{ durationMin }} menit</span>
       </span>
     </div>
 
-    <p class="m04__hint caption-13-regular m04__muted">Tetap di tab ini. Check-In muncul acak. Keluar dari Arena dihitung kalah.</p>
-    <span class="m04__leave body-14-semibold">Keluar dari Arena</span>
+    <p class="m04__hint caption-13-regular m04__muted" aria-hidden="true">Tetap di tab ini. Check-In muncul acak. Keluar dari Arena dihitung kalah.</p>
+    <span class="m04__leave body-14-semibold" aria-hidden="true">Keluar dari Arena</span>
 
-    <div class="m04__trail">
+    <div class="m04__trail" aria-hidden="true">
       <span class="m04__trail-head">
         <span class="caption-12-semibold m04__muted">Jejak Check-In</span>
         <span class="caption-13-semibold m04__success">2 dijawab berdua</span>
@@ -65,18 +76,36 @@ const players = [
       </span>
       <span class="m04__trail-head">
         <span class="caption-12-semibold m04__muted">Mulai</span>
-        <span class="caption-12-regular m04__muted">25:00</span>
+        <span class="caption-12-regular m04__muted">{{ durationMin }}:00</span>
       </span>
     </div>
 
     <span class="m04__scrim" />
     <div class="m04__sheet">
       <i class="m04__grabber" />
-      <span class="caption-12-semibold m04__amber">Check-In</span>
-      <span class="heading-28">Masih fokus?</span>
-      <span class="angka-hero-m m04__amber">{{ seconds }}</span>
-      <span class="body-14-regular m04__muted">detik untuk menjawab</span>
-      <span class="m04__answer body-16-bold">Masih fokus</span>
+      <span class="caption-12-semibold m04__amber" aria-hidden="true">Check-In</span>
+      <template v-if="phase === 'active'">
+        <span class="heading-28" aria-hidden="true">Masih fokus?</span>
+        <span class="angka-hero-m m04__amber" aria-hidden="true">{{ seconds }}</span>
+        <span class="body-14-regular m04__muted" aria-hidden="true">detik untuk menjawab</span>
+        <button type="button" class="m04__answer body-16-bold" :disabled="!sheetOpen" @click="$emit('answer')">Masih fokus</button>
+      </template>
+      <template v-else>
+        <span class="m04__title heading-28" aria-hidden="true">
+          <AppIcon :name="phase === 'recorded' ? 'check' : 'cross'" :size="28" :class="phase === 'recorded' ? 'm04__success' : 'm04__danger'" />
+          {{ phase === 'recorded' ? 'Tercatat' : 'Waktu habis' }}
+        </span>
+        <span
+          v-if="phase === 'timeout' || answeredSec !== null"
+          class="angka-hero-m"
+          :class="phase === 'recorded' ? 'm04__success' : 'm04__danger'"
+          aria-hidden="true"
+        >{{ phase === 'recorded' ? answeredSec : 0 }}</span>
+        <span class="m04__result body-14-regular m04__muted" aria-hidden="true">
+          {{ phase === 'timeout' ? 'Di Arena, ini berarti kalah.' : answeredSec === null ? 'Kamu aman.' : `Tercatat dalam ${answeredSec} detik. Kamu aman.` }}
+        </span>
+        <button type="button" class="m04__answer m04__answer--again body-16-bold" @click="$emit('retry')">Ulangi coba</button>
+      </template>
     </div>
   </div>
 </template>
@@ -101,6 +130,10 @@ const players = [
 
 .m04__success {
   color: var(--status-success);
+}
+
+.m04__danger {
+  color: var(--status-danger);
 }
 
 .m04__players {
@@ -205,7 +238,7 @@ const players = [
   justify-content: center;
   width: 156px;
   height: 44px;
-  border: 1px solid var(--line-subtle);
+  border: 1px solid var(--line-input);
   border-radius: var(--radius-pill);
 }
 
@@ -317,6 +350,7 @@ const players = [
 }
 
 .m04__answer {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -324,7 +358,52 @@ const players = [
   height: 64px;
   margin-top: 24px;
   background-color: var(--accent-amber);
+  border: 0;
   border-radius: var(--radius-pill);
   color: var(--text-on-accent);
+}
+
+/* Ponsel ini diperkecil; area sentuh diperluas supaya tetap minimal 44 px di layar */
+.m04__answer::before {
+  position: absolute;
+  inset: -16px -8px;
+  content: '';
+}
+
+.m04__answer:hover {
+  background-color: var(--accent-amber-hover);
+}
+
+.m04__answer:active {
+  background-color: var(--accent-amber-pressed);
+}
+
+.m04__answer:focus-visible {
+  outline: 4px solid var(--text-primary);
+  outline-offset: 4px;
+}
+
+.m04__answer--again {
+  background-color: transparent;
+  border: 2px solid var(--line-input);
+  color: var(--text-primary);
+}
+
+.m04__answer--again:hover {
+  background-color: var(--bg-pressed);
+}
+
+.m04__answer--again:active {
+  background-color: var(--bg-pressed);
+}
+
+.m04__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.m04__result {
+  text-align: center;
 }
 </style>
