@@ -271,7 +271,8 @@ function tierBadgeSize(tierId) {
                     hint="Lawan baru bisa membaca setelah hasil keluar."
                   />
                 </div>
-                <div v-else-if="step.preview === 'checkin'" class="landing__stage-phone" aria-hidden="true">
+                <!-- inert: tombol di gambar ini tidak bisa difokus atau diklik; yang bisa dicoba ada di hero -->
+                <div v-else-if="step.preview === 'checkin'" class="landing__stage-phone" aria-hidden="true" inert>
                   <ScaledFrame :width="390" :height="844">
                     <CheckInScreenPhone :clock="checkInClock" :progress="0.5" :seconds="responseSec" />
                   </ScaledFrame>
