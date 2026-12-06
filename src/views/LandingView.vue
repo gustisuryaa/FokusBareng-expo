@@ -3,7 +3,7 @@ import BrandLogo from '@/components/ui/BrandLogo.vue'
 // Figma: Landing page v3 (section 223:1017): L01 v3 desktop 1440, L01t tablet 768, L02 v3 ponsel 390, L02m menu terbuka.
 // Pengguna yang sudah masuk diarahkan router ke Dasbor.
 // Angka aturan dibaca dari gameRules.js supaya ikut berubah bila angka [USULAN] diganti.
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import AppButton from '@/components/ui/AppButton.vue'
 import AppIcon from '@/components/ui/AppIcon.vue'
 import ArenaPreview from '@/components/landing/ArenaPreview.vue'
@@ -60,18 +60,76 @@ function onKeydown(event) {
   }
 }
 
+const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+const landingEl = ref(null)
+const heroEl = ref(null)
+const finalEl = ref(null)
+const footerNavEl = ref(null)
+const hudEl = ref(null)
+const scrolled = ref(false)
+const pageSecLeft = ref(NORMAL_RULES.defaultDurationMin * 60)
+const pageEnded = ref(false)
+const hudLift = ref(0)
+const hudHidden = ref(false)
+let scrollFrame = 0
+
+const clamp01 = (value) => Math.min(1, Math.max(0, value))
+
+const hudClock = computed(() => {
+  const sec = pageSecLeft.value
+  return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`
+})
+
+// Satu pembaruan per frame: progres halaman, parallax hero, cincin penutup, dan chip timer
+function updateScroll() {
+  const viewport = window.innerHeight
+  const maxScroll = document.documentElement.scrollHeight - viewport
+  const pageProgress = maxScroll > 0 ? clamp01(window.scrollY / maxScroll) : 0
+  landingEl.value?.style.setProperty('--scroll-p', pageProgress.toFixed(4))
+  scrolled.value = window.scrollY > 24
+  pageSecLeft.value = Math.round(NORMAL_RULES.defaultDurationMin * 60 * (1 - pageProgress))
+
+  const finalTop = finalEl.value?.getBoundingClientRect().top ?? viewport
+  pageEnded.value = finalTop < viewport * 0.5
+  if (pageEnded.value) pageSecLeft.value = 0
+  // Chip naik di atas tautan footer bila keduanya bertemu, supaya tidak ada tautan yang tertutup
+  const nav = footerNavEl.value?.getBoundingClientRect()
+  const hudHeight = hudEl.value?.offsetHeight ?? 0
+  const hudBottom = viewport - 24
+  const overlaps = nav && hudHeight && nav.top < hudBottom + 8 && nav.bottom > hudBottom - hudHeight - 8
+  hudLift.value = overlaps ? Math.round(hudBottom - nav.top + 16) : 0
+
+  if (reducedMotion) return
+  const hero = heroEl.value?.getBoundingClientRect()
+  if (hero) heroEl.value.style.setProperty('--hero-p', clamp01(-hero.top / hero.height).toFixed(4))
+  // Cincin sejajar (1) saat tengah section penutup sampai di tengah layar, tempat tombol Buat room berada
+  const finalHeight = finalEl.value?.offsetHeight ?? 0
+  finalEl.value?.style.setProperty('--final-p', clamp01((viewport - finalTop) / ((viewport + finalHeight) / 2)).toFixed(4))
+}
+
+function onScroll() {
+  if (scrollFrame) return
+  scrollFrame = window.requestAnimationFrame(() => {
+    scrollFrame = 0
+    updateScroll()
+    updateActive()
+  })
+}
+
 onMounted(async () => {
   await nextTick()
+  updateScroll()
   updateActive()
   document.fonts?.ready.then(updateActive)
-  window.addEventListener('scroll', updateActive, { passive: true })
-  window.addEventListener('resize', updateActive)
+  window.addEventListener('scroll', onScroll, { passive: true })
+  window.addEventListener('resize', onScroll)
   window.addEventListener('keydown', onKeydown)
 })
 
 onBeforeUnmount(() => {
-  window.removeEventListener('scroll', updateActive)
-  window.removeEventListener('resize', updateActive)
+  window.cancelAnimationFrame(scrollFrame)
+  window.removeEventListener('scroll', onScroll)
+  window.removeEventListener('resize', onScroll)
   window.removeEventListener('keydown', onKeydown)
 })
 
@@ -93,6 +151,17 @@ const steps = [
 ]
 // Desktop: satu langkah aktif tampil di panggung. Ponsel dan tablet: semua pratinjau tampil berurutan.
 const activeStep = ref(0)
+// Langkah 03: sheet Check-In naik lagi setiap kali langkah itu dipilih
+const stageSheetOpen = ref(true)
+let stageSheetTimer = 0
+watch(activeStep, (step) => {
+  if (step !== 2 || reducedMotion) return
+  stageSheetOpen.value = false
+  window.clearTimeout(stageSheetTimer)
+  stageSheetTimer = window.setTimeout(() => (stageSheetOpen.value = true), 240)
+})
+onBeforeUnmount(() => window.clearTimeout(stageSheetTimer))
+const notesFill = computed(() => Math.min(1, sampleNotes.value.length / NORMAL_RULES.notes.maxLength))
 const sampleNotes = ref('Traktir es teh di kantin FTI.')
 const halfSec = (rules.defaultDurationMin * 60) / 2
 const checkInClock = `${Math.floor(halfSec / 60)}:${String(halfSec % 60).padStart(2, '0')}`
@@ -141,11 +210,11 @@ function tierBadgeSize(tierId) {
 </script>
 
 <template>
-  <div class="landing">
+  <div ref="landingEl" class="landing">
     <a href="#main-content" class="landing__skip body-14-semibold">Lewati ke konten utama</a>
-    <!-- Garis progres gulir, seperti sisa waktu timer. Hanya di peramban yang mendukung animation-timeline. -->
+    <!-- Garis progres gulir, seperti sisa waktu timer; panjangnya mengikuti --scroll-p -->
     <div class="landing__progress" aria-hidden="true" />
-    <header class="landing__nav">
+    <header class="landing__nav" :class="{ 'is-scrolled': scrolled }">
       <a href="/" class="landing__brand" aria-label="FokusBareng, muat ulang halaman" @click="reloadFromTop">
         <BrandLogo class="title-20 d-heading-24" />
       </a>
@@ -154,7 +223,7 @@ function tierBadgeSize(tierId) {
           <li
             class="landing__indicator"
             :class="{ 'is-visible': activeId, 'is-snap': snap }"
-            :style="{ width: `${indicator.width}px`, transform: `translateX(${indicator.x}px)` }"
+            :style="{ transform: `translateX(${indicator.x}px) scaleX(${indicator.width})` }"
             aria-hidden="true"
           />
           <li v-for="section in NAV_SECTIONS" :key="section.id">
@@ -203,9 +272,9 @@ function tierBadgeSize(tierId) {
     </nav>
 
     <main id="main-content">
-      <section class="landing__hero landing__wrap" aria-labelledby="hero-title">
+      <section ref="heroEl" class="landing__hero landing__wrap" aria-labelledby="hero-title">
         <div class="landing__hero-text">
-          <h1 id="hero-title" class="heading-40 d-display-56">Fokus bareng teman. Yang lengah duluan, kalah.</h1>
+          <h1 id="hero-title" class="heading-40 d-display-56 d-display-fluid">Fokus bareng teman. Yang lengah duluan, kalah.</h1>
           <p class="body-16-regular landing__muted landing__lead">
             Buat room, kirim tautan, lalu jaga layar tetap menyala sampai timer habis. Check-In muncul acak supaya
             kalian benar-benar belajar. Yang kalah menjalankan Notes pemenang, misalnya traktir es teh di kantin FTI.
@@ -260,6 +329,10 @@ function tierBadgeSize(tierId) {
                 <div v-if="step.preview === 'invite'" class="landing__stage-body">
                   <p class="title-20">Menunggu lawan</p>
                   <InviteLink room-id="contoh" :copyable="false" />
+                  <span class="landing__stage-flag caption-13-semibold">
+                    <AppIcon name="check" :size="16" />
+                    Tersalin
+                  </span>
                   <p class="caption-13-regular landing__muted">Tautan ini yang kamu kirim ke satu teman.</p>
                 </div>
                 <div v-else-if="step.preview === 'notes'" class="landing__stage-body">
@@ -270,11 +343,15 @@ function tierBadgeSize(tierId) {
                     :labelledby="`step-notes-label-${index}`"
                     hint="Lawan baru bisa membaca setelah hasil keluar."
                   />
+                  <span class="landing__notes-meter" aria-hidden="true">
+                    <span class="landing__notes-fill" :style="{ '--fill': notesFill }" />
+                  </span>
+                  <span class="landing__stage-flag caption-13-semibold">Terkunci saat battle mulai</span>
                 </div>
                 <!-- inert: tombol di gambar ini tidak bisa difokus atau diklik; yang bisa dicoba ada di hero -->
                 <div v-else-if="step.preview === 'checkin'" class="landing__stage-phone" aria-hidden="true" inert>
                   <ScaledFrame :width="390" :height="844">
-                    <CheckInScreenPhone :clock="checkInClock" :progress="0.5" :seconds="responseSec" />
+                    <CheckInScreenPhone :clock="checkInClock" :progress="0.5" :seconds="responseSec" :sheet-open="stageSheetOpen" />
                   </ScaledFrame>
                 </div>
                 <div v-else class="landing__stage-body landing__stage-result">
@@ -392,12 +469,17 @@ function tierBadgeSize(tierId) {
         </div>
       </section>
 
-      <section class="landing__band landing__band--surface landing__final" aria-labelledby="final-title">
+      <section ref="finalEl" class="landing__band landing__band--surface landing__final" aria-labelledby="final-title">
         <!-- Motif cincin fokus berpasangan seperti logo; busur amber = sisa waktu. Di bawah tombol supaya tidak melintasi teks. -->
         <svg class="landing__rings" viewBox="0 0 960 960" fill="none" aria-hidden="true">
-          <circle cx="480" cy="480" r="476" class="landing__ring" />
-          <circle cx="480" cy="480" r="476" class="landing__ring-time" pathLength="100" stroke-dasharray="25 75" transform="rotate(-90 480 480)" />
-          <circle cx="480" cy="480" r="406" class="landing__ring" />
+          <g class="landing__ring-outer">
+            <circle cx="480" cy="480" r="476" class="landing__ring" />
+            <circle cx="480" cy="480" r="476" class="landing__ring-time" pathLength="100" stroke-dasharray="25 75" transform="rotate(-90 480 480)" />
+          </g>
+          <g class="landing__ring-inner">
+            <circle cx="480" cy="480" r="406" class="landing__ring" />
+            <circle cx="480" cy="480" r="406" class="landing__ring-time" pathLength="100" stroke-dasharray="25 75" transform="rotate(-90 480 480)" />
+          </g>
         </svg>
         <div v-reveal class="landing__wrap landing__final-inner">
           <h2 id="final-title" class="heading-28 d-heading-48">Halamannya sudah habis. Timer-nya belum.</h2>
@@ -411,6 +493,29 @@ function tierBadgeSize(tierId) {
       </section>
     </main>
 
+    <!-- Chip sisa waktu halaman (desktop): metafora timer untuk progres gulir -->
+    <div
+      ref="hudEl"
+      class="landing__hud"
+      :class="{ 'is-hidden': hudHidden }"
+      :style="{ transform: hudLift ? `translateY(-${hudLift}px)` : undefined }"
+    >
+      <span v-if="!hudHidden" class="landing__hud-time" aria-hidden="true">
+        <span class="body-16-semibold landing__hud-clock">{{ hudClock }}</span>
+        <span class="caption-12-regular landing__muted">{{ pageEnded ? 'Giliranmu' : 'sisa halaman' }}</span>
+      </span>
+      <button
+        type="button"
+        class="landing__hud-toggle caption-13-semibold"
+        :aria-pressed="hudHidden"
+        aria-label="Sembunyikan timer halaman"
+        @click="hudHidden = !hudHidden"
+      >
+        <AppIcon v-if="!hudHidden" name="cross" :size="16" />
+        <span v-else>Timer</span>
+      </button>
+    </div>
+
     <footer class="landing__footer">
       <div id="data" class="landing__footer-id">
         <BrandLogo class="title-20 d-heading-24" />
@@ -423,7 +528,7 @@ function tierBadgeSize(tierId) {
           FokusBareng.
         </p>
       </div>
-      <nav class="landing__footer-nav" aria-label="Navigasi footer">
+      <nav ref="footerNavEl" class="landing__footer-nav" aria-label="Navigasi footer">
         <a v-for="section in NAV_SECTIONS" :key="section.id" :href="`#${section.id}`" class="landing__footer-link body-14-semibold">{{ section.label }}</a>
         <RouterLink :to="{ name: 'login' }" class="landing__footer-link body-14-semibold">Masuk</RouterLink>
         <RouterLink :to="{ name: 'register' }" class="landing__footer-link body-14-semibold">Daftar</RouterLink>
@@ -523,7 +628,10 @@ function tierBadgeSize(tierId) {
   position: absolute;
   bottom: 4px;
   left: 0;
+  /* Lebar 1 px lalu di-scaleX ke lebar tautan: transisi cukup di transform, tanpa menganimasikan width */
+  width: 1px;
   height: 2px;
+  transform-origin: left;
   background-color: var(--accent-amber);
   border-radius: var(--radius-pill);
   opacity: 0;
@@ -541,7 +649,6 @@ function tierBadgeSize(tierId) {
   .landing__links .landing__indicator {
     transition:
       transform var(--motion-base) var(--ease-out),
-      width var(--motion-base) var(--ease-out),
       opacity var(--motion-fast) var(--ease-out);
   }
 }
@@ -818,6 +925,32 @@ function tierBadgeSize(tierId) {
   overflow: hidden;
 }
 
+.landing__stage-flag {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-12) var(--space-4) var(--space-8);
+  background-color: var(--status-success-tint);
+  border-radius: var(--radius-pill);
+  color: var(--status-success);
+}
+
+.landing__notes-meter {
+  height: 4px;
+  background-color: var(--line-subtle);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.landing__notes-fill {
+  display: block;
+  height: 100%;
+  background-color: var(--accent-amber);
+  transform: scaleX(var(--fill, 0));
+  transform-origin: left;
+}
+
 .landing__stage-note {
   padding: var(--space-16) var(--space-20);
   background-color: var(--bg-elevated);
@@ -1007,6 +1140,22 @@ function tierBadgeSize(tierId) {
   pointer-events: none;
 }
 
+.landing__ring-outer,
+.landing__ring-inner {
+  transform-box: view-box;
+  transform-origin: 480px 480px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing__ring-outer {
+    transform: rotate(calc((1 - var(--final-p, 1)) * -60deg));
+  }
+
+  .landing__ring-inner {
+    transform: rotate(calc((1 - var(--final-p, 1)) * 60deg));
+  }
+}
+
 .landing__ring {
   stroke: var(--line-subtle);
   stroke-width: 3;
@@ -1096,30 +1245,105 @@ function tierBadgeSize(tierId) {
 }
 
 .landing__progress {
-  display: none;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--z-toast);
+  height: var(--progress-height);
+  background-color: var(--accent-amber);
+  transform: scaleX(var(--scroll-p, 0));
+  transform-origin: left;
+  pointer-events: none;
 }
 
-@supports (animation-timeline: scroll()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .landing__progress {
-      position: fixed;
-      inset: 0 0 auto;
-      z-index: var(--z-menu);
-      display: block;
-      height: var(--progress-height);
-      background-color: var(--accent-amber);
-      transform: scaleX(0);
-      transform-origin: left;
-      pointer-events: none;
-      animation: landing-progress linear both;
-      animation-timeline: scroll(root);
-    }
+/* Header menempel: garis tipis muncul setelah digulir supaya header terpisah dari isi di bawahnya */
+.landing__nav::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--line-width);
+  background-color: var(--line-subtle);
+  opacity: 0;
+  content: '';
+}
+
+.landing__nav.is-scrolled::after {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing__nav::after {
+    transition: opacity var(--motion-base) var(--ease-out);
   }
 }
 
-@keyframes landing-progress {
-  to {
-    transform: scaleX(1);
+/* Chip timer halaman: hanya desktop, supaya tidak menutup isi di ponsel dan tablet */
+.landing__hud {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .landing__hud {
+    position: fixed;
+    right: var(--space-24);
+    bottom: var(--space-24);
+    z-index: var(--z-menu);
+    display: flex;
+    align-items: center;
+    gap: var(--space-12);
+    padding: var(--space-4) var(--space-4) var(--space-4) var(--space-20);
+    background-color: var(--bg-elevated);
+    border: var(--line-width) solid var(--line-input);
+    border-radius: var(--radius-pill);
+  }
+
+  .landing__hud.is-hidden {
+    padding-left: var(--space-4);
+  }
+
+}
+
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .landing__hud {
+    transition: transform var(--motion-fast) var(--ease-out);
+  }
+}
+
+.landing__hud-time {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.landing__hud-clock {
+  font-variant-numeric: tabular-nums;
+}
+
+.landing__hud-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  padding-inline: var(--space-12);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+}
+
+.landing__hud-toggle:active {
+  background-color: var(--bg-pressed);
+}
+
+.landing__hud-toggle:focus-visible {
+  outline: var(--focus-ring-width) solid var(--text-primary);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (hover: hover) {
+  .landing__hud-toggle:hover {
+    background-color: var(--bg-pressed);
   }
 }
 
@@ -1351,10 +1575,6 @@ function tierBadgeSize(tierId) {
     gap: var(--space-20);
   }
 
-  .landing__hero-text h1 {
-    font-size: clamp(44px, 3.9vw, 56px);
-  }
-
   .landing__lead {
     max-width: 460px;
   }
@@ -1435,7 +1655,7 @@ function tierBadgeSize(tierId) {
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-20);
-    min-height: calc(156px + var(--tier-step, 0) * 18px);
+    min-height: calc(156px + var(--tier-step, 0) * var(--space-20));
     padding: var(--space-24);
     border-radius: var(--radius-20);
   }
@@ -1480,6 +1700,46 @@ function tierBadgeSize(tierId) {
     align-items: flex-start;
     justify-content: space-between;
     padding-block: var(--space-48);
+  }
+}
+
+/* Panggung Cara main (desktop): pratinjau masuk sekali setiap langkah dipilih, lalu satu gerak kecil per langkah.
+   Tidak ada loop; kurangi gerakan menampilkan keadaan akhir langsung. */
+@media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {
+  .landing__stage.is-active {
+    animation: landing-stage-in var(--motion-base) var(--ease-out) both;
+  }
+
+  .landing__stage.is-active .landing__stage-flag {
+    animation: landing-stamp 360ms var(--ease-stamp) 480ms both;
+  }
+
+  .landing__stage.is-active .landing__notes-fill {
+    animation: landing-fill 600ms var(--ease-out) 120ms both;
+  }
+
+  .landing__stage.is-active .landing__stage-note {
+    animation: landing-stamp 360ms var(--ease-stamp) 160ms both;
+  }
+}
+
+@keyframes landing-stage-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes landing-stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+}
+
+@keyframes landing-fill {
+  from {
+    transform: scaleX(0);
   }
 }
 </style>

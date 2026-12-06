@@ -48,7 +48,8 @@ const players = [
           stroke-linecap="round"
           pathLength="100"
           class="m04__progress"
-          :stroke-dasharray="`${progress * 100} 100`"
+          stroke-dasharray="100 100"
+          :stroke-dashoffset="100 - progress * 100"
           transform="rotate(-90 155 155)"
         />
       </svg>
@@ -97,7 +98,7 @@ const players = [
         </span>
         <span
           v-if="phase === 'timeout' || answeredSec !== null"
-          class="angka-hero-m"
+          class="angka-hero-m m04__stamp"
           :class="phase === 'recorded' ? 'm04__success' : 'm04__danger'"
           aria-hidden="true"
         >{{ phase === 'recorded' ? answeredSec : 0 }}</span>
@@ -207,7 +208,6 @@ const players = [
 
 .m04__progress {
   stroke: var(--accent-amber);
-  transition: stroke-dasharray 1s linear;
 }
 
 .m04__ring-center {
@@ -309,7 +309,6 @@ const players = [
   inset: 0;
   background-color: var(--overlay-scrim);
   opacity: 0;
-  transition: opacity 240ms var(--ease-out);
 }
 
 .m04__sheet {
@@ -325,7 +324,33 @@ const players = [
   background-color: var(--bg-elevated);
   border-radius: var(--radius-28) var(--radius-28) 0 0;
   transform: translateY(100%);
-  transition: transform 360ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .m04__scrim {
+    transition: opacity var(--motion-base) var(--ease-out);
+  }
+
+  .m04__sheet {
+    transition: transform 360ms var(--ease-out);
+  }
+
+  /* Cap hasil Check-In: sekali saat state berganti, bukan loop */
+  .m04__title,
+  .m04__stamp {
+    animation: m04-stamp 360ms var(--ease-stamp) both;
+  }
+
+  .m04__progress {
+    transition: stroke-dashoffset 1s linear;
+  }
+}
+
+@keyframes m04-stamp {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
 }
 
 .m04--sheet .m04__scrim {
