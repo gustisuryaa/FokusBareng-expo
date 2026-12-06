@@ -53,7 +53,8 @@ const players = [
           stroke-linecap="round"
           pathLength="100"
           class="d03__progress"
-          :stroke-dasharray="`${progress * 100} 100`"
+          stroke-dasharray="100 100"
+          :stroke-dashoffset="100 - progress * 100"
           transform="rotate(-90 240 240)"
         />
       </svg>
@@ -216,7 +217,6 @@ const players = [
 
 .d03__progress {
   stroke: var(--accent-amber);
-  transition: stroke-dasharray 1s linear;
 }
 
 .d03__ring-center {
@@ -310,5 +310,11 @@ const players = [
   height: 14px;
   background-color: var(--accent-amber);
   border-radius: var(--radius-pill);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .d03__progress {
+    transition: stroke-dashoffset 1s linear;
+  }
 }
 </style>

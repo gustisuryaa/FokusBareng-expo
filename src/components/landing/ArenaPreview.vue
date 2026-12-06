@@ -23,10 +23,9 @@ const sheetOpen = ref(true)
 const phase = ref('active')
 const answeredSec = ref(null)
 const announcement = ref('')
+const paused = ref(false)
 const timers = []
 let countdownTimer = null
-// Demo di Landing, bukan battle: waktu peramban cukup, tidak perlu waktu server
-let openedAt = 0
 
 const clock = computed(() => {
   const minutes = Math.floor(remainingSec.value / 60)
@@ -38,6 +37,14 @@ function after(ms, fn) {
   timers.push(window.setTimeout(fn, ms))
 }
 
+function tick() {
+  countdown.value -= 1
+  if (countdown.value > 0) return
+  window.clearInterval(countdownTimer)
+  phase.value = 'timeout'
+  announcement.value = 'Waktu habis. Di Arena, ini berarti kalah.'
+}
+
 // Dengan "kurangi gerakan" hitung mundur tidak berjalan sendiri, jadi tidak pernah habis tanpa interaksi
 function openCheckIn() {
   window.clearInterval(countdownTimer)
@@ -45,21 +52,24 @@ function openCheckIn() {
   answeredSec.value = null
   countdown.value = RESPONSE_SEC
   sheetOpen.value = true
-  openedAt = Date.now()
+  paused.value = false
   if (reducedMotion) return
-  countdownTimer = window.setInterval(() => {
-    countdown.value -= 1
-    if (countdown.value > 0) return
-    window.clearInterval(countdownTimer)
-    phase.value = 'timeout'
-    announcement.value = 'Waktu habis. Di Arena, ini berarti kalah.'
-  }, 1000)
+  countdownTimer = window.setInterval(tick, 1000)
+}
+
+// Hitung mundur bergerak lebih dari 5 detik, jadi pengunjung boleh menjedanya (R-39)
+function togglePause() {
+  paused.value = !paused.value
+  window.clearInterval(countdownTimer)
+  if (!paused.value) countdownTimer = window.setInterval(tick, 1000)
 }
 
 function answer() {
   if (phase.value !== 'active') return
   window.clearInterval(countdownTimer)
-  answeredSec.value = reducedMotion ? null : Math.min(RESPONSE_SEC, Math.round((Date.now() - openedAt) / 1000))
+  paused.value = false
+  // Selisih hitung mundur, jadi waktu saat dijeda tidak ikut terhitung
+  answeredSec.value = reducedMotion ? null : RESPONSE_SEC - countdown.value
   phase.value = 'recorded'
   announcement.value = answeredSec.value === null ? 'Tercatat. Kamu aman.' : `Tercatat dalam ${answeredSec.value} detik. Kamu aman.`
 }
@@ -115,10 +125,21 @@ onBeforeUnmount(() => {
         </ScaledFrame>
       </DevicePhone>
     </div>
-    <p class="preview__hint body-14-semibold">
-      <i class="preview__dot" aria-hidden="true" />
-      Coba jawab Check-In di ponsel ini. {{ RESPONSE_SEC }} detik.
-    </p>
+    <div class="preview__controls">
+      <p class="preview__hint body-14-semibold">
+        <i class="preview__dot" aria-hidden="true" />
+        Coba jawab Check-In di ponsel ini. {{ RESPONSE_SEC }} detik.
+      </p>
+      <button
+        v-if="!reducedMotion && phase === 'active' && sheetOpen"
+        type="button"
+        class="preview__pause body-14-semibold"
+        :aria-pressed="paused"
+        @click="togglePause"
+      >
+        {{ paused ? 'Lanjutkan' : 'Jeda' }}
+      </button>
+    </div>
     <p class="visually-hidden" aria-live="polite">{{ announcement }}</p>
   </div>
 </template>
@@ -147,6 +168,40 @@ onBeforeUnmount(() => {
   width: min(280px, 74%);
 }
 
+.preview__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+}
+
+.preview__pause {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-min);
+  padding-inline: var(--space-20);
+  background: none;
+  border: var(--line-width) solid var(--line-input);
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+}
+
+.preview__pause:active {
+  background-color: var(--bg-pressed);
+}
+
+.preview__pause:focus-visible {
+  outline: var(--focus-ring-width) solid var(--text-primary);
+  outline-offset: var(--focus-ring-offset);
+}
+
+@media (hover: hover) {
+  .preview__pause:hover {
+    background-color: var(--bg-elevated);
+  }
+}
+
 .preview__hint {
   display: inline-flex;
   align-items: center;
@@ -171,6 +226,10 @@ onBeforeUnmount(() => {
     align-items: flex-start;
   }
 
+  .preview__controls {
+    justify-content: flex-start;
+  }
+
   .preview__devices {
     position: relative;
     display: block;
@@ -189,6 +248,18 @@ onBeforeUnmount(() => {
     width: 28%;
     /* Ponsel berada di depan tablet: satu-satunya bayangan di hero, penanda lapisan */
     filter: drop-shadow(var(--shadow-menu));
+  }
+}
+
+/* Parallax kecil di hero: ponsel naik lebih cepat dari tablet, jadi terasa dua lapisan.
+   --hero-p (0 sampai 1) diisi LandingView saat menggulir; hanya transform, mati saat kurangi gerakan. */
+@media (min-width: 640px) and (prefers-reduced-motion: no-preference) {
+  .preview__tablet {
+    transform: translateY(calc(var(--hero-p, 0) * 8px));
+  }
+
+  .preview__phone {
+    transform: translateY(calc(var(--hero-p, 0) * -16px));
   }
 }
 </style>
